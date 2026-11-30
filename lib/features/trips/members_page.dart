@@ -19,8 +19,21 @@ class _MembersPageState extends State<MembersPage> {
   List<Map<String, dynamic>> _invitations = [];
 
   SupabaseClient get _client => Supabase.instance.client;
-  bool get _isOwner => widget.trip['role'] == 'owner';
+  bool get _isOwner => widget.trip['role'] == 'propietario';
   bool get _archived => widget.trip['archived_at'] != null;
+
+  String _roleLabel(String role) {
+    switch (role) {
+      case 'propietario':
+        return 'Propietario';
+      case 'editor':
+        return 'Editor';
+      case 'lector':
+        return 'Lector';
+      default:
+        return role;
+    }
+  }
 
   @override
   void initState() {
@@ -89,7 +102,7 @@ class _MembersPageState extends State<MembersPage> {
                   decoration: const InputDecoration(labelText: 'Permiso'),
                   items: const [
                     DropdownMenuItem(value: 'editor', child: Text('Editor')),
-                    DropdownMenuItem(value: 'reader', child: Text('Lector')),
+                    DropdownMenuItem(value: 'lector', child: Text('Lector')),
                   ],
                   onChanged: (value) =>
                       setDialogState(() => role = value ?? role),
@@ -236,8 +249,8 @@ class _MembersPageState extends State<MembersPage> {
               return ListTile(
                 leading: const CircleAvatar(child: Icon(Icons.person_outline)),
                 title: Text(profile?['display_name'] as String? ?? 'Viajero'),
-                subtitle: Text('Rol: $role'),
-                trailing: _isOwner && !_archived && role != 'owner'
+                subtitle: Text('Rol: ${_roleLabel(role)}'),
+                trailing: _isOwner && !_archived && role != 'propietario'
                     ? DropdownButton<String>(
                         value: role,
                         items: const [
@@ -246,7 +259,7 @@ class _MembersPageState extends State<MembersPage> {
                             child: Text('Editor'),
                           ),
                           DropdownMenuItem(
-                            value: 'reader',
+                            value: 'lector',
                             child: Text('Lector'),
                           ),
                         ],
@@ -273,7 +286,7 @@ class _MembersPageState extends State<MembersPage> {
                 return ListTile(
                   leading: const Icon(Icons.mail_outline),
                   title: Text(invitation['email'] as String),
-                  subtitle: Text('${invitation['role']} · $status'),
+                  subtitle: Text('${_roleLabel(invitation['role'] as String)} · $status'),
                   trailing: canRevoke
                       ? IconButton(
                           tooltip: 'Revocar',

@@ -42,10 +42,10 @@ begin
 
   insert into public.trip_members(trip_id, user_id, role)
   values
-    (shared_trip_id, lucia_id, 'owner'),
+    (shared_trip_id, lucia_id, 'propietario'),
     (shared_trip_id, ana_id, 'editor'),
-    (shared_trip_id, marcos_id, 'reader'),
-    (private_trip_id, lucia_id, 'owner')
+    (shared_trip_id, marcos_id, 'lector'),
+    (private_trip_id, lucia_id, 'propietario')
   on conflict (trip_id, user_id) do nothing;
 
   insert into public.activities(

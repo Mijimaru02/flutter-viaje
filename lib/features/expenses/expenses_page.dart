@@ -240,7 +240,8 @@ class _ExpensesPageState extends State<ExpensesPage> {
     );
     final canCreate =
         !_archived &&
-        (widget.trip['role'] == 'owner' || widget.trip['role'] == 'editor');
+        (widget.trip['role'] == 'propietario' ||
+            widget.trip['role'] == 'editor');
 
     return Scaffold(
       floatingActionButton: canCreate
@@ -329,7 +330,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
             ...visible.map((expense) {
               final canEdit =
                   !_archived &&
-                  (widget.trip['role'] == 'owner' ||
+                  (widget.trip['role'] == 'propietario' ||
                       expense['created_by'] == _client.auth.currentUser?.id);
               return Card(
                 child: ListTile(

@@ -71,7 +71,7 @@ class _TripDetailPageState extends State<TripDetailPage>
 
   @override
   Widget build(BuildContext context) {
-    final isOwner = _trip['role'] == 'owner';
+    final isOwner = _trip['role'] == 'propietario';
     return Scaffold(
       appBar: AppBar(
         title: Text(_trip['title'] as String),

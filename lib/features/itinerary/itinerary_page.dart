@@ -128,7 +128,8 @@ class _ItineraryPageState extends State<ItineraryPage>
     }
     final canCreate =
         !_archived &&
-        (widget.trip['role'] == 'owner' || widget.trip['role'] == 'editor');
+        (widget.trip['role'] == 'propietario' ||
+            widget.trip['role'] == 'editor');
     return Scaffold(
       floatingActionButton: canCreate
           ? FloatingActionButton(
@@ -225,7 +226,7 @@ class _ItineraryPageState extends State<ItineraryPage>
   Widget _activityTile(Map<String, dynamic> activity) {
     final canEdit =
         !_archived &&
-        (widget.trip['role'] == 'owner' ||
+        (widget.trip['role'] == 'propietario' ||
             activity['created_by'] == _client.auth.currentUser?.id);
     return Card(
       child: ListTile(

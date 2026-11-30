@@ -20,6 +20,19 @@ class _TripsPageState extends State<TripsPage> {
 
   SupabaseClient get _client => Supabase.instance.client;
 
+  String _roleLabel(String role) {
+    switch (role) {
+      case 'propietario':
+        return 'Propietario';
+      case 'editor':
+        return 'Editor';
+      case 'lector':
+        return 'Lector';
+      default:
+        return role;
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -260,7 +273,7 @@ class _TripsPageState extends State<TripsPage> {
                               '${trip['destination']} · '
                               '${_dateFormat.format(DateTime.parse(trip['start_date'] as String))} - '
                               '${_dateFormat.format(DateTime.parse(trip['end_date'] as String))}\n'
-                              'Rol: ${trip['role']}',
+                              'Rol: ${_roleLabel(trip['role'] as String)}',
                             ),
                             isThreeLine: true,
                             trailing: const Icon(Icons.chevron_right),

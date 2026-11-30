@@ -315,7 +315,8 @@ class _DocumentsPageState extends State<DocumentsPage> {
   Widget build(BuildContext context) {
     final canUpload =
         !_archived &&
-        (widget.trip['role'] == 'owner' || widget.trip['role'] == 'editor');
+        (widget.trip['role'] == 'propietario' ||
+            widget.trip['role'] == 'editor');
     return Scaffold(
       floatingActionButton: canUpload
           ? FloatingActionButton.extended(
@@ -365,7 +366,8 @@ class _DocumentsPageState extends State<DocumentsPage> {
                             _client.auth.currentUser?.id;
                         final canDelete =
                             !_archived &&
-                            (widget.trip['role'] == 'owner' || createdBy);
+                            (widget.trip['role'] == 'propietario' ||
+                                createdBy);
                         return ListTile(
                           leading: Icon(
                             document['mime_type'] == 'application/pdf'

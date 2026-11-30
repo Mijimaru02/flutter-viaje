@@ -24,12 +24,12 @@ create table public.trips (
 create table public.trip_members (
   trip_id uuid not null references public.trips(id) on delete cascade,
   user_id uuid not null references public.profiles(id) on delete cascade,
-  role text not null check (role in ('owner', 'editor', 'reader')),
+  role text not null check (role in ('propietario', 'editor', 'lector')),
   joined_at timestamptz not null default now(),
   primary key (trip_id, user_id)
 );
 create unique index trip_members_one_owner
-  on public.trip_members(trip_id) where role = 'owner';
+  on public.trip_members(trip_id) where role = 'propietario';
 
 create or replace function public.prevent_membership_identity_change()
 returns trigger
@@ -40,10 +40,10 @@ begin
   if new.trip_id <> old.trip_id or new.user_id <> old.user_id then
     raise exception 'La identidad de una membresía no se puede cambiar';
   end if;
-  if old.role = 'owner' then
+  if old.role = 'propietario' then
     raise exception 'No se puede cambiar el rol del propietario';
   end if;
-  if new.role not in ('editor', 'reader') then
+  if new.role not in ('editor', 'lector') then
     raise exception 'Rol de miembro no válido';
   end if;
   return new;
@@ -57,7 +57,7 @@ create table public.trip_invitations (
   id uuid primary key default gen_random_uuid(),
   trip_id uuid not null references public.trips(id) on delete cascade,
   email text not null,
-  role text not null check (role in ('editor', 'reader')),
+  role text not null check (role in ('editor', 'lector')),
   token_hash bytea not null unique,
   expires_at timestamptz not null,
   created_by uuid not null references public.profiles(id),
@@ -157,7 +157,7 @@ as $$
     select 1 from public.trip_members m
     where m.trip_id = p_trip_id
       and m.user_id = (select auth.uid())
-      and m.role = 'owner'
+      and m.role = 'propietario'
   );
 $$;
 
@@ -172,7 +172,7 @@ as $$
     join public.trips t on t.id = m.trip_id
     where m.trip_id = p_trip_id
       and m.user_id = (select auth.uid())
-      and m.role in ('owner', 'editor')
+      and m.role in ('propietario', 'editor')
       and t.archived_at is null
   );
 $$;
@@ -363,7 +363,7 @@ begin
   values (trim(p_title), trim(p_destination), p_start_date, p_end_date, nullif(trim(p_description), ''))
   returning id into new_trip_id;
   insert into public.trip_members(trip_id, user_id, role)
-  values (new_trip_id, (select auth.uid()), 'owner');
+  values (new_trip_id, (select auth.uid()), 'propietario');
   return new_trip_id;
 end;
 $$;
@@ -387,7 +387,7 @@ begin
   if not private.can_write_trip(p_trip_id) then
     raise exception 'No se pueden crear invitaciones en un viaje archivado';
   end if;
-  if p_role not in ('editor', 'reader') or position('@' in trim(p_email)) < 2 then
+  if p_role not in ('editor', 'lector') or position('@' in trim(p_email)) < 2 then
     raise exception 'Correo o rol de invitación no válido';
   end if;
   raw_token := encode(extensions.gen_random_bytes(32), 'hex');
@@ -734,7 +734,7 @@ create policy "Owners change member roles"
   with check (
     private.is_trip_owner(trip_id)
     and private.can_write_trip(trip_id)
-    and role in ('editor', 'reader')
+    and role in ('editor', 'lector')
   );
 
 create policy "Owners read invitations"
