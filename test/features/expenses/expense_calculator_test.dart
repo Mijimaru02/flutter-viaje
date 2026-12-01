@@ -86,4 +86,76 @@ void main() {
       0,
     );
   });
+
+  test('plans exact one-time transfers from debtors to creditors', () {
+    final balances = ExpenseCalculator.calculateBalances(
+      memberIds: ['ana', 'marcos', 'lucia'],
+      expenses: [
+        ExpenseRecord(
+          paidBy: 'ana',
+          amountCents: 12000,
+          allocations: const [
+            ExpenseAllocation(userId: 'ana', amountCents: 4000),
+            ExpenseAllocation(userId: 'marcos', amountCents: 4000),
+            ExpenseAllocation(userId: 'lucia', amountCents: 4000),
+          ],
+        ),
+        ExpenseRecord(
+          paidBy: 'marcos',
+          amountCents: 3000,
+          allocations: const [
+            ExpenseAllocation(userId: 'marcos', amountCents: 1500),
+            ExpenseAllocation(userId: 'lucia', amountCents: 1500),
+          ],
+        ),
+      ],
+    );
+
+    final payments = ExpenseCalculator.planSettlements(balances);
+
+    expect(
+      payments.map(
+        (payment) =>
+            (payment.payerId, payment.recipientId, payment.amountCents),
+      ),
+      [('marcos', 'ana', 2500), ('lucia', 'ana', 5500)],
+    );
+    expect(
+      payments.fold<int>(0, (total, payment) => total + payment.amountCents),
+      8000,
+    );
+  });
+
+  test('only active or completed settlements affect balances', () {
+    final balances = ExpenseCalculator.calculateBalances(
+      memberIds: ['ana', 'marcos'],
+      expenses: [
+        ExpenseRecord(
+          paidBy: 'ana',
+          amountCents: 1000,
+          allocations: const [
+            ExpenseAllocation(userId: 'ana', amountCents: 500),
+            ExpenseAllocation(userId: 'marcos', amountCents: 500),
+          ],
+        ),
+      ],
+      settlements: const [
+        SettlementRecord(
+          payerId: 'marcos',
+          recipientId: 'ana',
+          amountCents: 200,
+          status: 'pending',
+        ),
+        SettlementRecord(
+          payerId: 'marcos',
+          recipientId: 'ana',
+          amountCents: 100,
+          status: 'expired',
+        ),
+      ],
+    );
+
+    expect(balances['marcos']!.balanceCents, -300);
+    expect(balances['ana']!.balanceCents, 300);
+  });
 }

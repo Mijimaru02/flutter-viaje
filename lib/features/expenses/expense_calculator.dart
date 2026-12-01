@@ -17,13 +17,47 @@ class ExpenseRecord {
   final List<ExpenseAllocation> allocations;
 }
 
+class SettlementRecord {
+  const SettlementRecord({
+    required this.payerId,
+    required this.recipientId,
+    required this.amountCents,
+    required this.status,
+  });
+
+  final String payerId;
+  final String recipientId;
+  final int amountCents;
+  final String status;
+}
+
+class SettlementPayment {
+  const SettlementPayment({
+    required this.payerId,
+    required this.recipientId,
+    required this.amountCents,
+  });
+
+  final String payerId;
+  final String recipientId;
+  final int amountCents;
+}
+
 class MemberBalance {
-  const MemberBalance({required this.paidCents, required this.assignedCents});
+  const MemberBalance({
+    required this.paidCents,
+    required this.assignedCents,
+    this.settledOutCents = 0,
+    this.settledInCents = 0,
+  });
 
   final int paidCents;
   final int assignedCents;
+  final int settledOutCents;
+  final int settledInCents;
 
-  int get balanceCents => paidCents - assignedCents;
+  int get balanceCents =>
+      paidCents - assignedCents + settledOutCents - settledInCents;
 }
 
 class ExpenseCalculator {
@@ -85,9 +119,10 @@ class ExpenseCalculator {
   static Map<String, MemberBalance> calculateBalances({
     required Iterable<String> memberIds,
     required Iterable<ExpenseRecord> expenses,
+    Iterable<SettlementRecord> settlements = const [],
   }) {
     final totals = {
-      for (final id in memberIds) id: [0, 0],
+      for (final id in memberIds) id: [0, 0, 0, 0],
     };
     for (final expense in expenses) {
       if (expense.amountCents <= 0 || !totals.containsKey(expense.paidBy)) {
@@ -110,12 +145,28 @@ class ExpenseCalculator {
         totals[allocation.userId]![1] += allocation.amountCents;
       }
     }
+    for (final settlement in settlements) {
+      if (settlement.amountCents <= 0 ||
+          settlement.payerId == settlement.recipientId ||
+          !totals.containsKey(settlement.payerId) ||
+          !totals.containsKey(settlement.recipientId)) {
+        throw FormatException('Settlement contains an invalid payer or total.');
+      }
+      if (settlement.status == 'pending' ||
+          settlement.status == 'payment_received' ||
+          settlement.status == 'transferred') {
+        totals[settlement.payerId]![2] += settlement.amountCents;
+        totals[settlement.recipientId]![3] += settlement.amountCents;
+      }
+    }
 
     final balances = {
       for (final entry in totals.entries)
         entry.key: MemberBalance(
           paidCents: entry.value[0],
           assignedCents: entry.value[1],
+          settledOutCents: entry.value[2],
+          settledInCents: entry.value[3],
         ),
     };
     if (balances.values.fold<int>(
@@ -126,5 +177,41 @@ class ExpenseCalculator {
       throw FormatException('The total balance must be zero.');
     }
     return balances;
+  }
+
+  static List<SettlementPayment> planSettlements(
+    Map<String, MemberBalance> balances,
+  ) {
+    final creditors = {
+      for (final entry in balances.entries)
+        if (entry.value.balanceCents > 0) entry.key: entry.value.balanceCents,
+    };
+    final payments = <SettlementPayment>[];
+    for (final entry in balances.entries) {
+      var debt = -entry.value.balanceCents;
+      if (debt <= 0) continue;
+      for (final creditorId in creditors.keys.toList()) {
+        final credit = creditors[creditorId]!;
+        if (credit <= 0) continue;
+        final amount = debt < credit ? debt : credit;
+        payments.add(
+          SettlementPayment(
+            payerId: entry.key,
+            recipientId: creditorId,
+            amountCents: amount,
+          ),
+        );
+        debt -= amount;
+        creditors[creditorId] = credit - amount;
+        if (debt == 0) break;
+      }
+      if (debt != 0) {
+        throw FormatException('The settlement plan does not balance.');
+      }
+    }
+    if (creditors.values.any((amount) => amount != 0)) {
+      throw FormatException('The settlement plan does not balance.');
+    }
+    return payments;
   }
 }

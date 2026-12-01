@@ -17,7 +17,7 @@ La app usa `setState` y `Navigator` de Flutter; no incorpora un framework extern
 
 1. Crea un proyecto Supabase y habilita Auth con correo y contraseña. En proyectos con confirmación de correo, verifica cada cuenta antes de iniciar sesión.
    Configura la URL del sitio y las redirecciones permitidas de Auth: el origen web usado por la app y `com.example.viajeencomun://reset-callback` para Android/iOS. El enlace abre la pantalla de nueva contraseña. Si cambias el identificador de paquete, actualiza también este esquema en Android, iOS y Auth.
-2. Ejecuta el contenido de `supabase/migrations/20261126180800_initial_schema.sql` en el SQL Editor del proyecto. La migración crea las tablas, las restricciones, las funciones transaccionales, las políticas RLS y el bucket privado `trip-documents`.
+2. Ejecuta todos los archivos de `supabase/migrations` en orden cronológico en el SQL Editor del proyecto. Crean las tablas, las restricciones, las funciones transaccionales, las políticas RLS y el bucket privado `trip-documents`.
 3. Para cargar datos de demostración, crea primero estas tres cuentas en **Authentication > Users > Add user**. Usa exactamente estos correos y establece una contraseña para cada cuenta:
    - `lucia@viaje.test` — propietaria
    - `ana@viaje.test` — editora
@@ -27,6 +27,29 @@ La app usa `setState` y `Navigator` de Flutter; no incorpora un framework extern
 4. Copia la URL del proyecto y la clave publicable desde el Dashboard. No uses `service_role`, claves secretas ni contraseñas en Flutter.
 
 El esquema asocia pagador, creador y participantes a miembros del mismo viaje mediante claves foráneas compuestas. La aceptación de invitaciones y el guardado de gasto/repartos se ejecutan en funciones PostgreSQL; el token de invitación se almacena como hash. Las políticas RLS aplican roles y autoría también si se llama a la API sin pasar por Flutter. El bucket no es público y sus políticas limitan lectura, subida y borrado por viaje/rol.
+
+## Liquidación de gastos con Stripe (solo pruebas)
+
+La liquidación cobra al deudor mediante Stripe Checkout y transfiere el importe al acreedor con Stripe Connect. El acreedor debe completar el onboarding de Connect; el deudor solo necesita pagar. La plataforma asume las comisiones de Stripe y las responsabilidades de reembolsos, disputas y saldos negativos.
+
+Antes de probarlo:
+
+1. Usa una cuenta de Stripe en modo de pruebas y confirma que Connect está habilitado para la plataforma.
+2. Aplica la migración `supabase/migrations/20261201191246_add_stripe_settlements.sql` al proyecto.
+3. En los secretos de Edge Functions de Supabase, configura `STRIPE_SECRET_KEY` (`sk_test_...`) y `WEB_APP_URL` (origen HTTPS de la app web; se permite `localhost` en desarrollo). No los guardes en Flutter ni en el repositorio.
+4. Despliega las funciones desde la carpeta del proyecto:
+
+   ```powershell
+   npx.cmd supabase login
+   npx.cmd supabase link --project-ref <project-ref>
+   npx.cmd supabase functions deploy connect-onboard settlement-checkout
+   npx.cmd supabase functions deploy stripe-webhook
+   ```
+
+5. En Stripe, crea un endpoint de webhook en modo de pruebas con URL `https://<project-ref>.supabase.co/functions/v1/stripe-webhook`. Suscribe los eventos `checkout.session.completed` y `checkout.session.expired`, copia el secreto de firma (`whsec_...`) a `STRIPE_WEBHOOK_SECRET` en Supabase y no lo compartas.
+6. Ejecuta la app en web, configura Connect para el usuario acreedor e inicia un pago de prueba. Tras volver a la app, actualiza los gastos para ver el estado confirmado por el webhook.
+
+El backend rechaza claves que no sean `sk_test_`; esto no es una integración lista para producción. No habilites pagos reales sin confirmar la elegibilidad del modelo con Stripe y revisar las responsabilidades financieras y operativas de la plataforma.
 
 ## Ejecutar
 
@@ -48,7 +71,7 @@ flutter test
 flutter analyze
 ```
 
-Las pruebas unitarias cubren el reparto por céntimos (incluido el orden del sobrante), el rechazo de un reparto personalizado que no suma el total y los balances del ejemplo.
+Las pruebas unitarias cubren el reparto por céntimos, los balances y el plan de liquidaciones, incluidas las reservas activas y los pagos completados.
 
 ## Demostración manual con dos sesiones
 
