@@ -95,8 +95,8 @@ Durante la subida, la interfaz mostrará el progreso. Un documento aparecerá co
 5. Modelo de datos propuesto
 
 Se pueden adaptar los nombres y la estructura. La entrega debe explicar las relaciones, las restricciones de integridad y cómo se aplican los permisos.
-Tabla             Finalidad 	                                  Campos orientativos
-profiles          Perfil asociado a la cuenta 	                  id, display_name
+Tabla             Finalidad                                       Campos orientativos
+profiles          Perfil asociado a la cuenta                     id, display_name
 trips             Información general y estado del viaje          id, title, destination, start_date, end_date, description, archived_at
 trip_members      Participantes y roles por viaje                 trip_id, user_id, role, joined_at
 trip_invitations  Invitaciones, caducidad y uso                   id, trip_id, email, role, token_hash, expires_at, used_at, revoked_at

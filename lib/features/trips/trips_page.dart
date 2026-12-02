@@ -133,6 +133,7 @@ class _TripsPageState extends State<TripsPage> {
   Future<void> _editProfile() async {
     final userId = _client.auth.currentUser!.id;
     final controller = TextEditingController();
+    final formKey = GlobalKey<FormState>();
     try {
       final profile = await _client
           .from('profiles')
@@ -145,11 +146,21 @@ class _TripsPageState extends State<TripsPage> {
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Tu perfil'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            maxLength: 80,
-            decoration: const InputDecoration(labelText: 'Nombre visible'),
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          content: SizedBox(
+            width: 360,
+            child: Form(
+              key: formKey,
+              child: TextFormField(
+                controller: controller,
+                autofocus: true,
+                maxLength: 80,
+                decoration: const InputDecoration(labelText: 'Nombre visible'),
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'El nombre no puede estar vacío'
+                    : null,
+              ),
+            ),
           ),
           actions: [
             TextButton(
@@ -157,16 +168,17 @@ class _TripsPageState extends State<TripsPage> {
               child: const Text('Cancelar'),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(context, controller.text.trim()),
+              onPressed: () {
+                if (formKey.currentState!.validate()) {
+                  Navigator.pop(context, controller.text.trim());
+                }
+              },
               child: const Text('Guardar'),
             ),
           ],
         ),
       );
       if (!mounted || name == null) return;
-      if (name.isEmpty) {
-        throw const FormatException('El nombre visible no puede estar vacío.');
-      }
       await _client
           .from('profiles')
           .update({'display_name': name})

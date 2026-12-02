@@ -27,6 +27,9 @@ class _ItineraryPageState extends State<ItineraryPage>
   bool _loading = true;
   Object? _error;
   String? _category;
+  late DateTime _selectedDay = DateTime.parse(
+    widget.trip['start_date'] as String,
+  );
   RealtimeChannel? _channel;
   SupabaseClient get _client => Supabase.instance.client;
   bool get _archived => widget.trip['archived_at'] != null;
@@ -96,10 +99,21 @@ class _ItineraryPageState extends State<ItineraryPage>
       builder: (context) => _ActivityDialog(
         trip: widget.trip,
         activity: activity,
+        initialDate: _selectedDay,
         categories: _categories,
       ),
     );
     if (saved == true) await _load();
+  }
+
+  Future<void> _chooseDay() async {
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _selectedDay,
+      firstDate: DateTime.parse(widget.trip['start_date'] as String),
+      lastDate: DateTime.parse(widget.trip['end_date'] as String),
+    );
+    if (selected != null) setState(() => _selectedDay = selected);
   }
 
   Future<void> _deleteActivity(Map<String, dynamic> activity) async {
@@ -117,15 +131,16 @@ class _ItineraryPageState extends State<ItineraryPage>
 
   @override
   Widget build(BuildContext context) {
+    final startDate = DateTime.parse(widget.trip['start_date'] as String);
+    final endDate = DateTime.parse(widget.trip['end_date'] as String);
+    final selectedDate = _selectedDay.toIso8601String().substring(0, 10);
     final filtered = _activities
         .where(
-          (activity) => _category == null || activity['category'] == _category,
+          (activity) =>
+              activity['activity_date'] == selectedDate &&
+              (_category == null || activity['category'] == _category),
         )
         .toList();
-    final days = <String, List<Map<String, dynamic>>>{};
-    for (final activity in filtered) {
-      (days[activity['activity_date'] as String] ??= []).add(activity);
-    }
     final canCreate =
         !_archived &&
         (widget.trip['role'] == 'propietario' ||
@@ -140,6 +155,51 @@ class _ItineraryPageState extends State<ItineraryPage>
           : null,
       body: Column(
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'Día anterior',
+                  onPressed: _selectedDay.isAfter(startDate)
+                      ? () => setState(
+                          () => _selectedDay = DateTime(
+                            _selectedDay.year,
+                            _selectedDay.month,
+                            _selectedDay.day - 1,
+                          ),
+                        )
+                      : null,
+                  icon: const Icon(Icons.chevron_left),
+                ),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _chooseDay,
+                    icon: const Icon(Icons.calendar_today_outlined),
+                    label: Text(
+                      toBeginningOfSentenceCase(
+                            _dateFormat.format(_selectedDay),
+                          ) ??
+                          selectedDate,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Día siguiente',
+                  onPressed: _selectedDay.isBefore(endDate)
+                      ? () => setState(
+                          () => _selectedDay = DateTime(
+                            _selectedDay.year,
+                            _selectedDay.month,
+                            _selectedDay.day + 1,
+                          ),
+                        )
+                      : null,
+                  icon: const Icon(Icons.chevron_right),
+                ),
+              ],
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.all(12),
             child: DropdownButtonFormField<String>(
@@ -171,7 +231,7 @@ class _ItineraryPageState extends State<ItineraryPage>
                 ? Center(
                     child: Text(
                       _category == null
-                          ? 'No hay actividades. Selecciona un día para planificar.'
+                          ? 'No hay actividades para este día.'
                           : 'No hay actividades de esta categoría.',
                       textAlign: TextAlign.center,
                     ),
@@ -181,21 +241,17 @@ class _ItineraryPageState extends State<ItineraryPage>
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(12, 0, 12, 88),
                       children: [
-                        for (final entry in days.entries) ...[
-                          Padding(
-                            padding: const EdgeInsets.fromLTRB(8, 16, 8, 4),
-                            child: Text(
-                              toBeginningOfSentenceCase(
-                                    _dateFormat.format(
-                                      DateTime.parse(entry.key),
-                                    ),
-                                  ) ??
-                                  entry.key,
-                              style: Theme.of(context).textTheme.titleMedium,
-                            ),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(8, 16, 8, 4),
+                          child: Text(
+                            toBeginningOfSentenceCase(
+                                  _dateFormat.format(_selectedDay),
+                                ) ??
+                                selectedDate,
+                            style: Theme.of(context).textTheme.titleMedium,
                           ),
-                          ...entry.value.map(_activityTile),
-                        ],
+                        ),
+                        ...filtered.map(_activityTile),
                       ],
                     ),
                   ),
@@ -256,11 +312,13 @@ class _ActivityDialog extends StatefulWidget {
   const _ActivityDialog({
     required this.trip,
     required this.activity,
+    required this.initialDate,
     required this.categories,
   });
 
   final Map<String, dynamic> trip;
   final Map<String, dynamic>? activity;
+  final DateTime initialDate;
   final Map<String, String> categories;
 
   @override
@@ -279,7 +337,7 @@ class _ActivityDialogState extends State<_ActivityDialog> {
     text: widget.activity?['notes'] as String? ?? '',
   );
   late DateTime _date = widget.activity == null
-      ? DateTime.parse(widget.trip['start_date'] as String)
+      ? widget.initialDate
       : DateTime.parse(widget.activity!['activity_date'] as String);
   late TimeOfDay _start = widget.activity == null
       ? const TimeOfDay(hour: 9, minute: 0)

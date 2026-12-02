@@ -101,7 +101,7 @@ class _TripDetailPageState extends State<TripDetailPage>
         ],
         bottom: TabBar(
           controller: _tabs,
-          isScrollable: true,
+          isScrollable: false,
           tabs: const [
             Tab(icon: Icon(Icons.event_note), text: 'Agenda'),
             Tab(icon: Icon(Icons.euro), text: 'Gastos'),

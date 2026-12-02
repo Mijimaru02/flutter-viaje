@@ -16,6 +16,7 @@ class _AuthPageState extends State<AuthPage> {
   final _name = TextEditingController();
   bool _register = false;
   bool _busy = false;
+  String? _loginError;
 
   @override
   void dispose() {
@@ -27,7 +28,10 @@ class _AuthPageState extends State<AuthPage> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _busy = true);
+    setState(() {
+      _busy = true;
+      _loginError = null;
+    });
     try {
       final auth = Supabase.instance.client.auth;
       if (_register) {
@@ -49,7 +53,15 @@ class _AuthPageState extends State<AuthPage> {
         );
       }
     } on AuthException catch (error) {
-      _showError(error.message);
+      if (!_register && error.code == 'invalid_credentials') {
+        if (mounted) {
+          setState(
+            () => _loginError = 'El correo o la contraseña no son correctos.',
+          );
+        }
+      } else {
+        _showError(error.message);
+      }
     } catch (error) {
       _showError('No se pudo completar el acceso: $error');
     } finally {
@@ -133,7 +145,17 @@ class _AuthPageState extends State<AuthPage> {
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(labelText: 'Correo'),
+                      onChanged: (_) {
+                        if (_loginError != null) {
+                          setState(() => _loginError = null);
+                        }
+                      },
+                      decoration: InputDecoration(
+                        labelText: 'Correo',
+                        error: _loginError == null
+                            ? null
+                            : const SizedBox.shrink(),
+                      ),
                       validator: (value) =>
                           value == null ||
                               !RegExp(r'^[^@]+@[^@]+\.[^@]+$')
@@ -145,8 +167,14 @@ class _AuthPageState extends State<AuthPage> {
                     TextFormField(
                       controller: _password,
                       obscureText: true,
-                      decoration: const InputDecoration(
+                      onChanged: (_) {
+                        if (_loginError != null) {
+                          setState(() => _loginError = null);
+                        }
+                      },
+                      decoration: InputDecoration(
                         labelText: 'Contraseña',
+                        errorText: _loginError,
                       ),
                       validator: (value) => value == null || value.length < 8
                           ? 'Usa al menos 8 caracteres'
@@ -170,7 +198,10 @@ class _AuthPageState extends State<AuthPage> {
                     TextButton(
                       onPressed: _busy
                           ? null
-                          : () => setState(() => _register = !_register),
+                          : () => setState(() {
+                              _register = !_register;
+                              _loginError = null;
+                            }),
                       child: Text(
                         _register
                             ? 'Ya tengo una cuenta'
