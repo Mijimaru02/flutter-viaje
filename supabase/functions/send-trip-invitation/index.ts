@@ -40,7 +40,7 @@ export default {
       const tokenHash = `\\x${Array.from(new Uint8Array(digest), (byte) =>
         byte.toString(16).padStart(2, '0')
       ).join('')}`;
-      const { data: invitation, error: invitationError } = await ctx.supabaseAdmin
+      const { data: invitation, error: invitationError } = await ctx.supabase
         .from('trip_invitations')
         .select(
           'email,role,created_by,expires_at,used_at,revoked_at,trips(title,destination)',

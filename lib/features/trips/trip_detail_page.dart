@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app_language.dart';
+import '../../app_feedback.dart';
 import '../documents/documents_page.dart';
 import '../expenses/expenses_page.dart';
 import '../itinerary/itinerary_page.dart';
@@ -51,12 +52,9 @@ class _TripDetailPageState extends State<TripDetailPage>
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${context.tr('No se pudo actualizar el viaje:', 'Could not update trip:')} $error',
-            ),
-          ),
+        showErrorBanner(
+          context,
+          '${context.tr('No se pudo actualizar el viaje:', 'Could not update trip:')} $error',
         );
       }
     } finally {
@@ -212,14 +210,11 @@ class _EditTripDialogState extends State<_EditTripDialog> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     if (_end.isBefore(_start)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context.tr(
-              'La fecha de fin debe ser posterior al inicio.',
-              'The end date must be after the start date.',
-            ),
-          ),
+      showErrorBanner(
+        context,
+        context.tr(
+          'La fecha de fin debe ser posterior al inicio.',
+          'The end date must be after the start date.',
         ),
       );
       return;
@@ -242,12 +237,9 @@ class _EditTripDialogState extends State<_EditTripDialog> {
       if (mounted) Navigator.pop(context, updates);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${context.tr('No se pudo actualizar el viaje:', 'Could not update trip:')} $error',
-            ),
-          ),
+        showErrorBanner(
+          context,
+          '${context.tr('No se pudo actualizar el viaje:', 'Could not update trip:')} $error',
         );
       }
     } finally {

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app_language.dart';
+import '../../app_feedback.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -126,9 +127,7 @@ class _AuthPageState extends State<AuthPage> {
 
   void _showError(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showErrorBanner(context, message);
   }
 
   @override

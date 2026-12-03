@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app_language.dart';
+import '../../app_feedback.dart';
 import 'expense_calculator.dart';
 
 class ExpensesPage extends StatefulWidget {
@@ -201,8 +202,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('$failureMessage $error')));
+        showErrorBanner(context, '$failureMessage $error');
       }
     }
   }
@@ -220,12 +220,9 @@ class _ExpensesPageState extends State<ExpensesPage> {
       await _load();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${context.tr('No se pudo iniciar el pago:', 'Could not start payment:')} $error',
-            ),
-          ),
+        showErrorBanner(
+          context,
+          '${context.tr('No se pudo iniciar el pago:', 'Could not start payment:')} $error',
         );
         await _load();
       }
@@ -291,12 +288,9 @@ class _ExpensesPageState extends State<ExpensesPage> {
       await _load();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${context.tr('No se pudo eliminar el gasto:', 'Could not delete expense:')} $error',
-            ),
-          ),
+        showErrorBanner(
+          context,
+          '${context.tr('No se pudo eliminar el gasto:', 'Could not delete expense:')} $error',
         );
       }
     }
@@ -910,14 +904,11 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
     if (_selected.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context.tr(
-              'Selecciona al menos una persona para el reparto.',
-              'Select at least one person for the split.',
-            ),
-          ),
+      showErrorBanner(
+        context,
+        context.tr(
+          'Selecciona al menos una persona para el reparto.',
+          'Select at least one person for the split.',
         ),
       );
       return;
@@ -980,12 +971,9 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${context.tr('No se pudo guardar el gasto:', 'Could not save expense:')} $error',
-            ),
-          ),
+        showErrorBanner(
+          context,
+          '${context.tr('No se pudo guardar el gasto:', 'Could not save expense:')} $error',
         );
       }
     } finally {

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app_language.dart';
+import '../../app_feedback.dart';
 
 class ItineraryPage extends StatefulWidget {
   const ItineraryPage({super.key, required this.trip});
@@ -125,12 +126,9 @@ class _ItineraryPageState extends State<ItineraryPage>
       await _load();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${context.tr('No se pudo eliminar la actividad:', 'Could not delete activity:')} $error',
-            ),
-          ),
+        showErrorBanner(
+          context,
+          '${context.tr('No se pudo eliminar la actividad:', 'Could not delete activity:')} $error',
         );
       }
     }
@@ -409,14 +407,11 @@ class _ActivityDialogState extends State<_ActivityDialog> {
     if (_end != null &&
         (_end!.hour < _start.hour ||
             (_end!.hour == _start.hour && _end!.minute <= _start.minute))) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context.tr(
-              'La hora de fin debe ser posterior al inicio.',
-              'The end time must be after the start time.',
-            ),
-          ),
+      showErrorBanner(
+        context,
+        context.tr(
+          'La hora de fin debe ser posterior al inicio.',
+          'The end time must be after the start time.',
         ),
       );
       return;
@@ -445,12 +440,9 @@ class _ActivityDialogState extends State<_ActivityDialog> {
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${context.tr('No se pudo guardar la actividad:', 'Could not save activity:')} $error',
-            ),
-          ),
+        showErrorBanner(
+          context,
+          '${context.tr('No se pudo guardar la actividad:', 'Could not save activity:')} $error',
         );
       }
     } finally {

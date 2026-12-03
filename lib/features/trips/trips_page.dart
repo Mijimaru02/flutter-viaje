@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app_language.dart';
+import '../../app_feedback.dart';
 import 'trip_detail_page.dart';
 
 class TripsPage extends StatefulWidget {
@@ -141,12 +142,9 @@ class _TripsPageState extends State<TripsPage> {
       await _loadTrips();
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '${context.tr('No se pudo aceptar la invitación:', 'Could not accept invitation:')} $error',
-          ),
-        ),
+      showErrorBanner(
+        context,
+        '${context.tr('No se pudo aceptar la invitación:', 'Could not accept invitation:')} $error',
       );
     }
   }
@@ -220,12 +218,9 @@ class _TripsPageState extends State<TripsPage> {
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${context.tr('No se pudo actualizar el perfil:', 'Could not update profile:')} $error',
-            ),
-          ),
+        showErrorBanner(
+          context,
+          '${context.tr('No se pudo actualizar el perfil:', 'Could not update profile:')} $error',
         );
       }
     } finally {
@@ -238,12 +233,9 @@ class _TripsPageState extends State<TripsPage> {
       await _client.auth.signOut();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${context.tr('No se pudo cerrar la sesión:', 'Could not sign out:')} $error',
-            ),
-          ),
+        showErrorBanner(
+          context,
+          '${context.tr('No se pudo cerrar la sesión:', 'Could not sign out:')} $error',
         );
       }
     }
@@ -431,12 +423,9 @@ class _CreateTripDialogState extends State<_CreateTripDialog> {
       if (mounted) Navigator.pop(context, true);
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${context.tr('No se pudo crear el viaje:', 'Could not create trip:')} $error',
-            ),
-          ),
+        showErrorBanner(
+          context,
+          '${context.tr('No se pudo crear el viaje:', 'Could not create trip:')} $error',
         );
       }
     } finally {

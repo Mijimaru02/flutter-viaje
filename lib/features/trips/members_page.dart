@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app_language.dart';
+import '../../app_feedback.dart';
 
 class MembersPage extends StatefulWidget {
   const MembersPage({super.key, required this.trip});
@@ -186,12 +187,9 @@ class _MembersPageState extends State<MembersPage> {
       await _load();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${context.tr('No se pudo crear la invitación:', 'Could not create invitation:')} $error',
-            ),
-          ),
+        showErrorBanner(
+          context,
+          '${context.tr('No se pudo crear la invitación:', 'Could not create invitation:')} $error',
         );
       }
     } finally {
@@ -209,12 +207,9 @@ class _MembersPageState extends State<MembersPage> {
       await _load();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${context.tr('No se pudo actualizar el permiso:', 'Could not update permission:')} $error',
-            ),
-          ),
+        showErrorBanner(
+          context,
+          '${context.tr('No se pudo actualizar el permiso:', 'Could not update permission:')} $error',
         );
       }
     }
@@ -229,12 +224,9 @@ class _MembersPageState extends State<MembersPage> {
       await _load();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${context.tr('No se pudo revocar la invitación:', 'Could not revoke invitation:')} $error',
-            ),
-          ),
+        showErrorBanner(
+          context,
+          '${context.tr('No se pudo revocar la invitación:', 'Could not revoke invitation:')} $error',
         );
       }
     }

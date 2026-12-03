@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app_language.dart';
+import '../../app_feedback.dart';
 import '../../supabase_config.dart';
 
 class DocumentsPage extends StatefulWidget {
@@ -350,8 +351,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    showErrorBanner(context, message);
   }
 
   @override

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app_language.dart';
+import '../../app_feedback.dart';
 
 class PasswordRecoveryPage extends StatefulWidget {
   const PasswordRecoveryPage({super.key, required this.onCompleted});
@@ -36,22 +37,16 @@ class _PasswordRecoveryPageState extends State<PasswordRecoveryPage> {
       if (mounted) setState(() => _updated = true);
     } on AuthException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${context.tr('No se pudo actualizar la contraseña:', 'Could not update password:')} ${error.message}',
-            ),
-          ),
+        showErrorBanner(
+          context,
+          '${context.tr('No se pudo actualizar la contraseña:', 'Could not update password:')} ${error.message}',
         );
       }
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              '${context.tr('No se pudo actualizar la contraseña:', 'Could not update password:')} $error',
-            ),
-          ),
+        showErrorBanner(
+          context,
+          '${context.tr('No se pudo actualizar la contraseña:', 'Could not update password:')} $error',
         );
       }
     } finally {
