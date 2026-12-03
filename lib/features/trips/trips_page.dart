@@ -6,7 +6,9 @@ import '../../app_language.dart';
 import 'trip_detail_page.dart';
 
 class TripsPage extends StatefulWidget {
-  const TripsPage({super.key});
+  const TripsPage({super.key, this.initialInvitationToken});
+
+  final String? initialInvitationToken;
 
   @override
   State<TripsPage> createState() => _TripsPageState();
@@ -37,6 +39,12 @@ class _TripsPageState extends State<TripsPage> {
   void initState() {
     super.initState();
     _loadTrips();
+    final token = widget.initialInvitationToken;
+    if (token != null && token.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _acceptToken(token);
+      });
+    }
   }
 
   Future<void> _loadTrips() async {
@@ -108,6 +116,10 @@ class _TripsPageState extends State<TripsPage> {
     );
     tokenController.dispose();
     if (token == null || token.isEmpty) return;
+    await _acceptToken(token);
+  }
+
+  Future<void> _acceptToken(String token) async {
     try {
       final result = await _client.rpc(
         'accept_trip_invitation',

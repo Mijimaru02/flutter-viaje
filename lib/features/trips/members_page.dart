@@ -155,13 +155,24 @@ class _MembersPageState extends State<MembersPage> {
         },
       );
       final result = Map<String, dynamic>.from((response as List).first as Map);
+      String? emailError;
+      try {
+        await _client.functions.invoke(
+          'send-trip-invitation',
+          body: {'token': result['token']},
+        );
+      } catch (error) {
+        emailError = '$error';
+      }
       if (!mounted) return;
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text(context.tr('Invitación creada', 'Invitation created')),
           content: SelectableText(
-            '${context.tr('Comparte este código con', 'Share this code with')} ${invite['email']}:\n\n${result['token']}\n\n'
+            '${emailError == null ? context.tr('Se ha enviado un correo a', 'An email was sent to') : context.tr('La invitación se creó, pero no se pudo enviar el correo a', 'The invitation was created, but the email could not be sent to')} ${invite['email']}.\n'
+            '${emailError == null ? '' : '$emailError\n\n'}'
+            '${context.tr('También puedes compartir este código:', 'You can also share this code:')}\n\n${result['token']}\n\n'
             '${context.tr('Caduca:', 'Expires:')} ${DateFormat('d MMM yyyy HH:mm', context.isEnglish ? 'en' : 'es').format(DateTime.parse(result['expires_at'] as String).toLocal())}',
           ),
           actions: [

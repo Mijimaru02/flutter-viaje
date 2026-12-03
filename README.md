@@ -25,6 +25,13 @@ La app usa `setState` y `Navigator` de Flutter; no incorpora un framework extern
    
    Si Auth exige confirmar el correo, marca las cuentas como confirmadas al crearlas. La migración genera sus perfiles automáticamente. Después ejecuta `supabase/seed.sql` en el SQL Editor. El seed crea un viaje compartido (incluye el ejemplo de balance), otro viaje privado y una actividad. Estas cuentas son solo para pruebas; no guardes sus contraseñas en el repositorio.
 4. Configura `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` en el archivo `.env` de la raíz del proyecto usando la URL y la clave publicable del Dashboard. Son valores de cliente que se incluyen en la app; no pongas `service_role`, claves secretas ni contraseñas ahí.
+5. Para enviar invitaciones por correo, configura en los secretos de Edge Functions `RESEND_API_KEY`, `EMAIL_FROM` (remitente verificado en Resend) y `WEB_APP_URL` (URL HTTPS de la app web). Despliega la función:
+
+   ```powershell
+   npx.cmd supabase functions deploy send-trip-invitation
+   ```
+
+   El enlace del correo abre la app web con la invitación pendiente; el usuario debe iniciar sesión con el correo invitado. Si el envío falla, la invitación sigue creada y la app muestra el código para compartir manualmente.
 
 El esquema asocia pagador, creador y participantes a miembros del mismo viaje mediante claves foráneas compuestas. La aceptación de invitaciones y el guardado de gasto/repartos se ejecutan en funciones PostgreSQL; el token de invitación se almacena como hash. Las políticas RLS aplican roles y autoría también si se llama a la API sin pasar por Flutter. El bucket no es público y sus políticas limitan lectura, subida y borrado por viaje/rol.
 
@@ -76,7 +83,7 @@ Las pruebas unitarias cubren el reparto por céntimos, los balances y el plan de
 ## Demostración manual con dos sesiones
 
 1. Inicia sesión como Lucía y crea un viaje; comprueba que aparece como propietaria.
-2. Crea una invitación para Ana como editora y usa el código en la sesión de Ana. Intenta el mismo código con Marcos para comprobar que solo sirve para el correo invitado.
+2. Crea una invitación para Ana como editora y comprueba que recibe el correo. Abre su enlace e inicia sesión como Ana para unirte directamente. Intenta el mismo código con Marcos para comprobar que solo sirve para el correo invitado.
 3. Abre la agenda en dos sesiones y añade/edita una actividad como Ana; verifica que la otra sesión se actualiza.
 4. Comprueba que Marcos, como lector, no puede modificar la actividad y que la petición directa contra Supabase es rechazada.
 5. Introduce los gastos de alojamiento y transporte del ejemplo; comprueba el total de 150,00 € y los saldos +80,00 €, −25,00 € y −55,00 €.

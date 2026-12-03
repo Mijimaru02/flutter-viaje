@@ -31,3 +31,9 @@ entrypoint = "./functions/stripe-webhook/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/stripe-webhook/*.html" ]
+
+[functions.send-trip-invitation]
+enabled = true
+verify_jwt = true
+import_map = "./functions/send-trip-invitation/deno.json"
+entrypoint = "./functions/send-trip-invitation/index.ts"

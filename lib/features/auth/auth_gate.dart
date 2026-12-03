@@ -19,7 +19,8 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
-  late bool _passwordRecovery = widget.initialPasswordRecovery;
+  bool _passwordRecovery = false;
+  late bool _initialRecoveryPending = widget.initialPasswordRecovery;
 
   @override
   Widget build(BuildContext context) {
@@ -36,19 +37,32 @@ class _AuthGateState extends State<AuthGate> {
             body: Center(child: CircularProgressIndicator()),
           );
         }
-        if (snapshot.data?.event == AuthChangeEvent.passwordRecovery) {
+        final hasSession = client.auth.currentSession != null;
+        if (snapshot.data?.event == AuthChangeEvent.passwordRecovery &&
+            hasSession) {
           _passwordRecovery = true;
-        }
-        if (client.auth.currentSession == null) {
+          _initialRecoveryPending = false;
+        } else if (snapshot.data?.event == AuthChangeEvent.initialSession &&
+            !hasSession) {
+          _initialRecoveryPending = false;
+        } else if (snapshot.data?.event == AuthChangeEvent.signedOut) {
           _passwordRecovery = false;
-          return const AuthPage();
+          _initialRecoveryPending = false;
         }
-        if (_passwordRecovery) {
+        if (hasSession && (_passwordRecovery || _initialRecoveryPending)) {
           return PasswordRecoveryPage(
-            onCompleted: () => setState(() => _passwordRecovery = false),
+            onCompleted: () => setState(() {
+              _passwordRecovery = false;
+              _initialRecoveryPending = false;
+            }),
           );
         }
-        return const TripsPage();
+        if (!hasSession) {
+          return const AuthPage();
+        }
+        return TripsPage(
+          initialInvitationToken: Uri.base.queryParameters['invite'],
+        );
       },
     );
   }
