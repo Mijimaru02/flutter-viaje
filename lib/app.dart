@@ -1,40 +1,54 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'app_language.dart';
 import 'features/auth/auth_gate.dart';
 import 'supabase_config.dart';
 
-class ViajeEnComunApp extends StatelessWidget {
-  const ViajeEnComunApp({super.key, this.initializationError});
+class ViajeEnComunApp extends StatefulWidget {
+  const ViajeEnComunApp({
+    super.key,
+    this.initializationError,
+    this.initialPasswordRecovery = false,
+  });
 
   final String? initializationError;
+  final bool initialPasswordRecovery;
+
+  @override
+  State<ViajeEnComunApp> createState() => _ViajeEnComunAppState();
+}
+
+class _ViajeEnComunAppState extends State<ViajeEnComunApp> {
+  Locale _locale = const Locale('es', 'ES');
 
   @override
   Widget build(BuildContext context) {
     final missingConfiguration =
         supabaseUrl.isEmpty || supabasePublishableKey.isEmpty;
-    return MaterialApp(
-      title: 'Viaje en Común',
-      debugShowCheckedModeBanner: false,
-      locale: const Locale('es', 'ES'),
-      supportedLocales: const [Locale('es', 'ES')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff176b5b)),
-        useMaterial3: true,
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
+    return AppLocaleScope(
+      locale: _locale,
+      onLocaleChanged: (locale) => setState(() => _locale = locale),
+      child: MaterialApp(
+        title: 'Viaje en Común',
+        debugShowCheckedModeBanner: false,
+        locale: _locale,
+        supportedLocales: const [Locale('es', 'ES'), Locale('en', 'GB')],
+        localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        theme: ThemeData(
+          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xff176b5b)),
+          useMaterial3: true,
+          inputDecorationTheme: const InputDecorationTheme(
+            border: OutlineInputBorder(),
+          ),
         ),
+        home: widget.initializationError == null && !missingConfiguration
+            ? AuthGate(initialPasswordRecovery: widget.initialPasswordRecovery)
+            : _ConfigurationPage(
+                error: widget.initializationError,
+                missingConfiguration: missingConfiguration,
+              ),
       ),
-      home: initializationError == null && !missingConfiguration
-          ? const AuthGate()
-          : _ConfigurationPage(
-              error:
-                  initializationError ??
-                  'Inicia la app con SUPABASE_URL y '
-                      'SUPABASE_PUBLISHABLE_KEY.',
-              missingConfiguration: missingConfiguration,
-            ),
     );
   }
 }
@@ -45,13 +59,16 @@ class _ConfigurationPage extends StatelessWidget {
     required this.missingConfiguration,
   });
 
-  final String error;
+  final String? error;
   final bool missingConfiguration;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Viaje en Común')),
+      appBar: AppBar(
+        title: const Text('Viaje en Común'),
+        actions: const [LanguageToggle()],
+      ),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -64,12 +81,28 @@ class _ConfigurationPage extends StatelessWidget {
                 const SizedBox(height: 16),
                 Text(
                   missingConfiguration
-                      ? 'Falta configurar Supabase'
-                      : 'No se pudo inicializar Supabase',
+                      ? context.tr(
+                          'Falta configurar Supabase',
+                          'Supabase is not configured in the .env file',
+                        )
+                      : context.tr(
+                          'No se pudo inicializar Supabase',
+                          'Could not initialize Supabase',
+                        ),
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 8),
-                Text(error, textAlign: TextAlign.center),
+                Text(
+                  error == null
+                      ? context.tr(
+                          'Configura SUPABASE_URL y '
+                              'SUPABASE_PUBLISHABLE_KEY en .env.',
+                          'Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY '
+                              'in .env.',
+                        )
+                      : error!,
+                  textAlign: TextAlign.center,
+                ),
               ],
             ),
           ),

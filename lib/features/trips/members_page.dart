@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../app_language.dart';
+
 class MembersPage extends StatefulWidget {
   const MembersPage({super.key, required this.trip});
 
@@ -25,11 +27,11 @@ class _MembersPageState extends State<MembersPage> {
   String _roleLabel(String role) {
     switch (role) {
       case 'propietario':
-        return 'Propietario';
+        return context.tr('Propietario', 'Owner');
       case 'editor':
         return 'Editor';
       case 'lector':
-        return 'Lector';
+        return context.tr('Lector', 'Viewer');
       default:
         return role;
     }
@@ -79,7 +81,7 @@ class _MembersPageState extends State<MembersPage> {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Invitar miembro'),
+          title: Text(context.tr('Invitar miembro', 'Invite member')),
           content: Form(
             key: formKey,
             child: Column(
@@ -88,21 +90,31 @@ class _MembersPageState extends State<MembersPage> {
                 TextFormField(
                   controller: emailController,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(labelText: 'Correo'),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Correo', 'Email'),
+                  ),
                   validator: (value) =>
                       value == null ||
                           !RegExp(r'^[^@]+@[^@]+\.[^@]+$')
                               .hasMatch(value.trim())
-                      ? 'Introduce un correo válido'
+                      ? context.tr(
+                          'Introduce un correo válido',
+                          'Enter a valid email address',
+                        )
                       : null,
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   initialValue: role,
-                  decoration: const InputDecoration(labelText: 'Permiso'),
-                  items: const [
+                  decoration: InputDecoration(
+                    labelText: context.tr('Permiso', 'Permission'),
+                  ),
+                  items: [
                     DropdownMenuItem(value: 'editor', child: Text('Editor')),
-                    DropdownMenuItem(value: 'lector', child: Text('Lector')),
+                    DropdownMenuItem(
+                      value: 'lector',
+                      child: Text(context.tr('Lector', 'Viewer')),
+                    ),
                   ],
                   onChanged: (value) =>
                       setDialogState(() => role = value ?? role),
@@ -113,7 +125,7 @@ class _MembersPageState extends State<MembersPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar'),
+              child: Text(context.tr('Cancelar', 'Cancel')),
             ),
             FilledButton(
               onPressed: () {
@@ -124,7 +136,7 @@ class _MembersPageState extends State<MembersPage> {
                   });
                 }
               },
-              child: const Text('Crear invitación'),
+              child: Text(context.tr('Crear invitación', 'Create invitation')),
             ),
           ],
         ),
@@ -147,15 +159,15 @@ class _MembersPageState extends State<MembersPage> {
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Invitación creada'),
+          title: Text(context.tr('Invitación creada', 'Invitation created')),
           content: SelectableText(
-            'Comparte este código con ${invite['email']}:\n\n${result['token']}\n\n'
-            'Caduca: ${DateFormat('d MMM yyyy HH:mm', 'es').format(DateTime.parse(result['expires_at'] as String).toLocal())}',
+            '${context.tr('Comparte este código con', 'Share this code with')} ${invite['email']}:\n\n${result['token']}\n\n'
+            '${context.tr('Caduca:', 'Expires:')} ${DateFormat('d MMM yyyy HH:mm', context.isEnglish ? 'en' : 'es').format(DateTime.parse(result['expires_at'] as String).toLocal())}',
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cerrar'),
+              child: Text(context.tr('Cerrar', 'Close')),
             ),
           ],
         ),
@@ -164,7 +176,11 @@ class _MembersPageState extends State<MembersPage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo crear la invitación: $error')),
+          SnackBar(
+            content: Text(
+              '${context.tr('No se pudo crear la invitación:', 'Could not create invitation:')} $error',
+            ),
+          ),
         );
       }
     } finally {
@@ -183,7 +199,11 @@ class _MembersPageState extends State<MembersPage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo actualizar el permiso: $error')),
+          SnackBar(
+            content: Text(
+              '${context.tr('No se pudo actualizar el permiso:', 'Could not update permission:')} $error',
+            ),
+          ),
         );
       }
     }
@@ -199,20 +219,28 @@ class _MembersPageState extends State<MembersPage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo revocar la invitación: $error')),
+          SnackBar(
+            content: Text(
+              '${context.tr('No se pudo revocar la invitación:', 'Could not revoke invitation:')} $error',
+            ),
+          ),
         );
       }
     }
   }
 
   String _invitationStatus(Map<String, dynamic> invitation) {
-    if (invitation['revoked_at'] != null) return 'Revocada';
-    if (invitation['used_at'] != null) return 'Aceptada';
+    if (invitation['revoked_at'] != null) {
+      return context.tr('Revocada', 'Revoked');
+    }
+    if (invitation['used_at'] != null) {
+      return context.tr('Aceptada', 'Accepted');
+    }
     if (DateTime.parse(invitation['expires_at'] as String)
         .isBefore(DateTime.now())) {
-      return 'Caducada';
+      return context.tr('Caducada', 'Expired');
     }
-    return 'Pendiente';
+    return context.tr('Pendiente', 'Pending');
   }
 
   @override
@@ -223,8 +251,13 @@ class _MembersPageState extends State<MembersPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('No se pudieron cargar los miembros: $_error'),
-            TextButton(onPressed: _load, child: const Text('Reintentar')),
+            Text(
+              '${context.tr('No se pudieron cargar los miembros:', 'Could not load members:')} $_error',
+            ),
+            TextButton(
+              onPressed: _load,
+              child: Text(context.tr('Reintentar', 'Retry')),
+            ),
           ],
         ),
       );
@@ -234,7 +267,11 @@ class _MembersPageState extends State<MembersPage> {
           ? FloatingActionButton.extended(
               onPressed: _inviting ? null : _invite,
               icon: const Icon(Icons.person_add_alt),
-              label: Text(_inviting ? 'Creando…' : 'Invitar'),
+              label: Text(
+                _inviting
+                    ? context.tr('Creando…', 'Creating…')
+                    : context.tr('Invitar', 'Invite'),
+              ),
             )
           : null,
       body: RefreshIndicator(
@@ -242,25 +279,33 @@ class _MembersPageState extends State<MembersPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 88),
           children: [
-            Text('Miembros', style: Theme.of(context).textTheme.titleLarge),
+            Text(
+              context.tr('Miembros', 'Members'),
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
             ..._members.map((member) {
               final profile = member['profiles'] as Map<String, dynamic>?;
               final role = member['role'] as String;
               return ListTile(
                 leading: const CircleAvatar(child: Icon(Icons.person_outline)),
-                title: Text(profile?['display_name'] as String? ?? 'Viajero'),
-                subtitle: Text('Rol: ${_roleLabel(role)}'),
+                title: Text(
+                  profile?['display_name'] as String? ??
+                      context.tr('Viajero', 'Traveler'),
+                ),
+                subtitle: Text(
+                  '${context.tr('Rol:', 'Role:')} ${_roleLabel(role)}',
+                ),
                 trailing: _isOwner && !_archived && role != 'propietario'
                     ? DropdownButton<String>(
                         value: role,
-                        items: const [
+                        items: [
                           DropdownMenuItem(
                             value: 'editor',
                             child: Text('Editor'),
                           ),
                           DropdownMenuItem(
                             value: 'lector',
-                            child: Text('Lector'),
+                            child: Text(context.tr('Lector', 'Viewer')),
                           ),
                         ],
                         onChanged: (value) {
@@ -275,21 +320,28 @@ class _MembersPageState extends State<MembersPage> {
             if (_isOwner) ...[
               const Divider(height: 32),
               Text(
-                'Invitaciones',
+                context.tr('Invitaciones', 'Invitations'),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               if (_invitations.isEmpty)
-                const ListTile(title: Text('No hay invitaciones.')),
+                ListTile(
+                  title: Text(
+                    context.tr('No hay invitaciones.', 'No invitations.'),
+                  ),
+                ),
               ..._invitations.map((invitation) {
                 final status = _invitationStatus(invitation);
-                final canRevoke = status == 'Pendiente' && !_archived;
+                final canRevoke =
+                    status == context.tr('Pendiente', 'Pending') && !_archived;
                 return ListTile(
                   leading: const Icon(Icons.mail_outline),
                   title: Text(invitation['email'] as String),
-                  subtitle: Text('${_roleLabel(invitation['role'] as String)} · $status'),
+                  subtitle: Text(
+                    '${_roleLabel(invitation['role'] as String)} · $status',
+                  ),
                   trailing: canRevoke
                       ? IconButton(
-                          tooltip: 'Revocar',
+                          tooltip: context.tr('Revocar', 'Revoke'),
                           icon: const Icon(Icons.cancel_outlined),
                           onPressed: () => _revoke(invitation['id'] as String),
                         )

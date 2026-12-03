@@ -5,15 +5,21 @@ import '../trips/trips_page.dart';
 import 'auth_page.dart';
 import 'password_recovery_page.dart';
 
+bool isPasswordRecoveryRedirect(Uri uri) =>
+    uri.queryParameters['type'] == 'recovery' ||
+    Uri.splitQueryString(uri.fragment)['type'] == 'recovery';
+
 class AuthGate extends StatefulWidget {
-  const AuthGate({super.key});
+  const AuthGate({super.key, this.initialPasswordRecovery = false});
+
+  final bool initialPasswordRecovery;
 
   @override
   State<AuthGate> createState() => _AuthGateState();
 }
 
 class _AuthGateState extends State<AuthGate> {
-  bool _passwordRecovery = false;
+  late bool _passwordRecovery = widget.initialPasswordRecovery;
 
   @override
   Widget build(BuildContext context) {

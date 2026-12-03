@@ -1,13 +1,27 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:viajeencomun/app.dart';
 
 void main() {
-  testWidgets('shows setup guidance when Supabase is not configured', (
+  testWidgets('switches the app language between Spanish and English', (
     tester,
   ) async {
-    await tester.pumpWidget(const ViajeEnComunApp());
+    await dotenv.load();
+    await tester.pumpWidget(
+      const ViajeEnComunApp(initializationError: 'test initialization error'),
+    );
 
-    expect(find.text('Falta configurar Supabase'), findsOneWidget);
-    expect(find.textContaining('SUPABASE_PUBLISHABLE_KEY'), findsOneWidget);
+    expect(find.text('No se pudo inicializar Supabase'), findsOneWidget);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not initialize Supabase'), findsOneWidget);
+
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+
+    expect(find.text('No se pudo inicializar Supabase'), findsOneWidget);
   });
 }

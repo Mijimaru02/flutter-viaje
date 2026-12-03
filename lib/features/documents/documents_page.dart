@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../app_language.dart';
 import '../../supabase_config.dart';
 
 class DocumentsPage extends StatefulWidget {
@@ -70,12 +71,21 @@ class _DocumentsPageState extends State<DocumentsPage> {
         bytes = const [];
       }
     } catch (error) {
-      _showMessage('No se pudo leer el archivo seleccionado: $error');
+      if (mounted) {
+        _showMessage(
+          '${context.tr('No se pudo leer el archivo seleccionado:', 'Could not read the selected file:')} $error',
+        );
+      }
       return;
     }
     if (!mounted) return;
     if (fileSize == null || fileSize < 1 || fileSize > 10 * 1024 * 1024) {
-      _showMessage('El archivo debe ocupar como máximo 10 MB.');
+      _showMessage(
+        context.tr(
+          'El archivo debe ocupar como máximo 10 MB.',
+          'The file must be no larger than 10 MB.',
+        ),
+      );
       return;
     }
 
@@ -85,21 +95,21 @@ class _DocumentsPageState extends State<DocumentsPage> {
     final title = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Título del documento'),
+        title: Text(context.tr('Título del documento', 'Document title')),
         content: TextField(
           controller: titleController,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'Título'),
+          decoration: InputDecoration(labelText: context.tr('Título', 'Title')),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar'),
+            child: Text(context.tr('Cancelar', 'Cancel')),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.pop(context, titleController.text.trim()),
-            child: const Text('Subir'),
+            child: Text(context.tr('Subir', 'Upload')),
           ),
         ],
       ),
@@ -115,7 +125,12 @@ class _DocumentsPageState extends State<DocumentsPage> {
       _ => null,
     };
     if (mimeType == null) {
-      _showMessage('Formato no permitido. Usa PDF, JPEG o PNG.');
+      _showMessage(
+        context.tr(
+          'Formato no permitido. Usa PDF, JPEG o PNG.',
+          'Unsupported format. Use PDF, JPEG, or PNG.',
+        ),
+      );
       return;
     }
 
@@ -155,8 +170,8 @@ class _DocumentsPageState extends State<DocumentsPage> {
       if (mounted) {
         _showMessage(
           fileUploaded
-              ? 'No se pudo completar la subida: $error'
-              : 'No se pudo subir el archivo: $error',
+              ? '${context.tr('No se pudo completar la subida:', 'Upload could not be completed:')} $error'
+              : '${context.tr('No se pudo subir el archivo:', 'Could not upload file:')} $error',
         );
       }
     } finally {
@@ -177,7 +192,10 @@ class _DocumentsPageState extends State<DocumentsPage> {
     final session = _client.auth.currentSession;
     if (session == null) {
       throw StateError(
-        'Falta una sesión de Supabase.',
+        context.tr(
+          'Falta una sesión de Supabase.',
+          'Supabase session is missing.',
+        ),
       );
     }
 
@@ -219,11 +237,21 @@ class _DocumentsPageState extends State<DocumentsPage> {
         Uri.parse(url),
         mode: LaunchMode.externalApplication,
       );
+      if (!mounted) return;
       if (!opened) {
-        throw StateError('No hay una aplicación disponible para abrirlo.');
+        throw StateError(
+          context.tr(
+            'No hay una aplicación disponible para abrirlo.',
+            'No application is available to open this file.',
+          ),
+        );
       }
     } catch (error) {
-      _showMessage('No se pudo abrir el documento: $error');
+      if (mounted) {
+        _showMessage(
+          '${context.tr('No se pudo abrir el documento:', 'Could not open document:')} $error',
+        );
+      }
     }
   }
 
@@ -231,16 +259,21 @@ class _DocumentsPageState extends State<DocumentsPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Eliminar documento'),
-        content: Text('¿Quieres eliminar «${document['title']}»?'),
+        title: Text(context.tr('Eliminar documento', 'Delete document')),
+        content: Text(
+          context.tr(
+            '¿Quieres eliminar «${document['title']}»?',
+            'Do you want to delete “${document['title']}”?',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: Text(context.tr('Cancelar', 'Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Eliminar'),
+            child: Text(context.tr('Eliminar', 'Delete')),
           ),
         ],
       ),
@@ -253,14 +286,18 @@ class _DocumentsPageState extends State<DocumentsPage> {
         await _client.storage.from('trip-documents').remove([path]);
       } catch (error) {
         await _load();
+        if (!mounted) return;
         throw StateError(
-          'El documento dejó de estar visible, pero el archivo no se pudo '
-          'eliminar. Ruta pendiente: $path ($error)',
+          '${context.tr('El documento dejó de estar visible, pero el archivo no se pudo eliminar. Ruta pendiente:', 'The document is no longer visible, but its file could not be deleted. Pending path:')} $path ($error)',
         );
       }
       await _load();
     } catch (error) {
-      _showMessage('No se pudo completar el borrado: $error');
+      if (mounted) {
+        _showMessage(
+          '${context.tr('No se pudo completar el borrado:', 'Could not complete deletion:')} $error',
+        );
+      }
     }
   }
 
@@ -269,21 +306,21 @@ class _DocumentsPageState extends State<DocumentsPage> {
     final title = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Editar título'),
+        title: Text(context.tr('Editar título', 'Edit title')),
         content: TextField(
           controller: controller,
           autofocus: true,
           maxLength: 160,
-          decoration: const InputDecoration(labelText: 'Título'),
+          decoration: InputDecoration(labelText: context.tr('Título', 'Title')),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar'),
+            child: Text(context.tr('Cancelar', 'Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('Guardar'),
+            child: Text(context.tr('Guardar', 'Save')),
           ),
         ],
       ),
@@ -291,7 +328,9 @@ class _DocumentsPageState extends State<DocumentsPage> {
     controller.dispose();
     if (!mounted || title == null) return;
     if (title.isEmpty) {
-      _showMessage('El título no puede estar vacío.');
+      _showMessage(
+        context.tr('El título no puede estar vacío.', 'Title cannot be empty.'),
+      );
       return;
     }
     try {
@@ -301,7 +340,11 @@ class _DocumentsPageState extends State<DocumentsPage> {
           .eq('id', document['id']);
       await _load();
     } catch (error) {
-      _showMessage('No se pudo actualizar el título: $error');
+      if (mounted) {
+        _showMessage(
+          '${context.tr('No se pudo actualizar el título:', 'Could not update title:')} $error',
+        );
+      }
     }
   }
 
@@ -322,7 +365,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
           ? FloatingActionButton.extended(
               onPressed: _uploading ? null : _upload,
               icon: const Icon(Icons.upload_file),
-              label: const Text('Subir documento'),
+              label: Text(context.tr('Subir documento', 'Upload document')),
             )
           : null,
       body: Column(
@@ -332,7 +375,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
             Padding(
               padding: const EdgeInsets.all(8),
               child: Text(
-                'Subiendo documento… ${(_uploadProgress * 100).round()}%',
+                '${context.tr('Subiendo documento…', 'Uploading document…')} ${(_uploadProgress * 100).round()}%',
               ),
             ),
           ],
@@ -344,16 +387,22 @@ class _DocumentsPageState extends State<DocumentsPage> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text('No se pudieron cargar los documentos: $_error'),
+                        Text(
+                          '${context.tr('No se pudieron cargar los documentos:', 'Could not load documents:')} $_error',
+                        ),
                         TextButton(
                           onPressed: _load,
-                          child: const Text('Reintentar'),
+                          child: Text(context.tr('Reintentar', 'Retry')),
                         ),
                       ],
                     ),
                   )
                 : _documents.isEmpty
-                ? const Center(child: Text('Aún no hay documentos.'))
+                ? Center(
+                    child: Text(
+                      context.tr('Aún no hay documentos.', 'No documents yet.'),
+                    ),
+                  )
                 : RefreshIndicator(
                     onRefresh: _load,
                     child: ListView.builder(
@@ -366,8 +415,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
                             _client.auth.currentUser?.id;
                         final canDelete =
                             !_archived &&
-                            (widget.trip['role'] == 'propietario' ||
-                                createdBy);
+                            (widget.trip['role'] == 'propietario' || createdBy);
                         return ListTile(
                           leading: Icon(
                             document['mime_type'] == 'application/pdf'
@@ -376,7 +424,7 @@ class _DocumentsPageState extends State<DocumentsPage> {
                           ),
                           title: Text(document['title'] as String),
                           subtitle: Text(
-                            '${DateFormat('d MMM yyyy HH:mm', 'es').format(DateTime.parse(document['created_at'] as String).toLocal())}'
+                            '${DateFormat('d MMM yyyy HH:mm', context.isEnglish ? 'en' : 'es').format(DateTime.parse(document['created_at'] as String).toLocal())}'
                             ' · ${((document['size_bytes'] as int) / 1024).ceil()} KB',
                           ),
                           onTap: () => _open(document),
@@ -389,14 +437,21 @@ class _DocumentsPageState extends State<DocumentsPage> {
                                       _delete(document);
                                     }
                                   },
-                                  itemBuilder: (context) => const [
+                                  itemBuilder: (context) => [
                                     PopupMenuItem(
                                       value: 'rename',
-                                      child: Text('Editar título'),
+                                      child: Text(
+                                        context.tr(
+                                          'Editar título',
+                                          'Edit title',
+                                        ),
+                                      ),
                                     ),
                                     PopupMenuItem(
                                       value: 'delete',
-                                      child: Text('Eliminar'),
+                                      child: Text(
+                                        context.tr('Eliminar', 'Delete'),
+                                      ),
                                     ),
                                   ],
                                 )

@@ -16,7 +16,7 @@ La app usa `setState` y `Navigator` de Flutter; no incorpora un framework extern
 ## Configuración de Supabase
 
 1. Crea un proyecto Supabase y habilita Auth con correo y contraseña. En proyectos con confirmación de correo, verifica cada cuenta antes de iniciar sesión.
-   Configura la URL del sitio y las redirecciones permitidas de Auth: el origen web usado por la app y `com.example.viajeencomun://reset-callback` para Android/iOS. El enlace abre la pantalla de nueva contraseña. Si cambias el identificador de paquete, actualiza también este esquema en Android, iOS y Auth.
+   Configura la URL del sitio y las redirecciones permitidas de Auth: el origen web usado por la app, `https://<origen-web>/?type=recovery` para la recuperación web (en local, permite también `http://localhost:<puerto>/**`) y `com.example.viajeencomun://reset-callback` para Android/iOS. El enlace abre la pantalla de nueva contraseña. Si cambias el identificador de paquete, actualiza también este esquema en Android, iOS y Auth.
 2. Ejecuta todos los archivos de `supabase/migrations` en orden cronológico en el SQL Editor del proyecto. Crean las tablas, las restricciones, las funciones transaccionales, las políticas RLS y el bucket privado `trip-documents`.
 3. Para cargar datos de demostración, crea primero estas tres cuentas en **Authentication > Users > Add user**. Usa exactamente estos correos y establece una contraseña para cada cuenta:
    - `lucia@viaje.test` — propietaria
@@ -24,7 +24,7 @@ La app usa `setState` y `Navigator` de Flutter; no incorpora un framework extern
    - `marcos@viaje.test` — lector
    
    Si Auth exige confirmar el correo, marca las cuentas como confirmadas al crearlas. La migración genera sus perfiles automáticamente. Después ejecuta `supabase/seed.sql` en el SQL Editor. El seed crea un viaje compartido (incluye el ejemplo de balance), otro viaje privado y una actividad. Estas cuentas son solo para pruebas; no guardes sus contraseñas en el repositorio.
-4. Copia la URL del proyecto y la clave publicable desde el Dashboard. No uses `service_role`, claves secretas ni contraseñas en Flutter.
+4. Configura `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` en el archivo `.env` de la raíz del proyecto usando la URL y la clave publicable del Dashboard. Son valores de cliente que se incluyen en la app; no pongas `service_role`, claves secretas ni contraseñas ahí.
 
 El esquema asocia pagador, creador y participantes a miembros del mismo viaje mediante claves foráneas compuestas. La aceptación de invitaciones y el guardado de gasto/repartos se ejecutan en funciones PostgreSQL; el token de invitación se almacena como hash. Las políticas RLS aplican roles y autoría también si se llama a la API sin pasar por Flutter. El bucket no es público y sus políticas limitan lectura, subida y borrado por viaje/rol.
 
@@ -36,7 +36,7 @@ Antes de probarlo:
 
 1. Usa una cuenta de Stripe en modo de pruebas y confirma que Connect está habilitado para la plataforma.
 2. Aplica la migración `supabase/migrations/20261201191246_add_stripe_settlements.sql` al proyecto.
-3. En los secretos de Edge Functions de Supabase, configura `STRIPE_SECRET_KEY` (`sk_test_...`) y `WEB_APP_URL` (origen HTTPS de la app web; se permite `localhost` en desarrollo). No los guardes en Flutter ni en el repositorio.
+3. En los secretos de Edge Functions de Supabase, configura `STRIPE_SECRET_KEY` (`sk_test_...`) y `WEB_APP_URL` (origen HTTPS de la app web; se permite `localhost` en desarrollo). No pongas esos valores ni `STRIPE_WEBHOOK_SECRET` en el `.env` de Flutter ni en el repositorio.
 4. Despliega las funciones desde la carpeta del proyecto:
 
    ```powershell
@@ -57,12 +57,12 @@ Desde `DI_UD1/viajeencomun`:
 
 ```powershell
 flutter pub get
-flutter run --dart-define=SUPABASE_URL=https://<project-ref>.supabase.co --dart-define=SUPABASE_PUBLISHABLE_KEY=<publishable-key>
+flutter run
 ```
 
-En VS Code, abre la carpeta `DI_UD1/viajeencomun` y pulsa **F5**; la configuración `Viaje en Común` de `.vscode/launch.json` ya pasa estos valores.
+La configuración `Viaje en Común` de `.vscode/launch.json` también carga `.env` al pulsar **F5**.
 
-La clave publishable está diseñada para usarse en la app cliente; no pongas claves `service_role`, secretas ni contraseñas en Flutter o en el repositorio. En Windows, Flutter puede requerir activar **Developer Mode** para crear enlaces simbólicos al compilar plugins.
+La clave publishable está diseñada para usarse en la app cliente y puede extraerse de la app compilada. En Windows, Flutter puede requerir activar **Developer Mode** para crear enlaces simbólicos al compilar plugins.
 
 ## Pruebas
 

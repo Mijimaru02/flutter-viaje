@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../app_language.dart';
 import '../documents/documents_page.dart';
 import '../expenses/expenses_page.dart';
 import '../itinerary/itinerary_page.dart';
@@ -51,7 +52,11 @@ class _TripDetailPageState extends State<TripDetailPage>
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo actualizar el viaje: $error')),
+          SnackBar(
+            content: Text(
+              '${context.tr('No se pudo actualizar el viaje:', 'Could not update trip:')} $error',
+            ),
+          ),
         );
       }
     } finally {
@@ -76,15 +81,18 @@ class _TripDetailPageState extends State<TripDetailPage>
       appBar: AppBar(
         title: Text(_trip['title'] as String),
         actions: [
+          const LanguageToggle(),
           if (isOwner && !_archived)
             IconButton(
-              tooltip: 'Editar viaje',
+              tooltip: context.tr('Editar viaje', 'Edit trip'),
               onPressed: _busy ? null : _editTrip,
               icon: const Icon(Icons.edit_outlined),
             ),
           if (isOwner)
             IconButton(
-              tooltip: _archived ? 'Reactivar viaje' : 'Archivar viaje',
+              tooltip: _archived
+                  ? context.tr('Reactivar viaje', 'Restore trip')
+                  : context.tr('Archivar viaje', 'Archive trip'),
               onPressed: _busy ? null : _toggleArchive,
               icon: Icon(
                 _archived ? Icons.unarchive_outlined : Icons.archive_outlined,
@@ -102,22 +110,37 @@ class _TripDetailPageState extends State<TripDetailPage>
         bottom: TabBar(
           controller: _tabs,
           isScrollable: false,
-          tabs: const [
-            Tab(icon: Icon(Icons.event_note), text: 'Agenda'),
-            Tab(icon: Icon(Icons.euro), text: 'Gastos'),
-            Tab(icon: Icon(Icons.folder_outlined), text: 'Documentos'),
-            Tab(icon: Icon(Icons.people_outline), text: 'Miembros'),
+          tabs: [
+            Tab(
+              icon: const Icon(Icons.event_note),
+              text: context.tr('Agenda', 'Itinerary'),
+            ),
+            Tab(
+              icon: const Icon(Icons.euro),
+              text: context.tr('Gastos', 'Expenses'),
+            ),
+            Tab(
+              icon: const Icon(Icons.folder_outlined),
+              text: context.tr('Documentos', 'Documents'),
+            ),
+            Tab(
+              icon: const Icon(Icons.people_outline),
+              text: context.tr('Miembros', 'Members'),
+            ),
           ],
         ),
       ),
       body: Column(
         children: [
           if (_archived)
-            const MaterialBanner(
+            MaterialBanner(
               content: Text(
-                'Viaje archivado: solo se permite consultar el contenido.',
+                context.tr(
+                  'Viaje archivado: solo se permite consultar el contenido.',
+                  'Trip archived: content is read-only.',
+                ),
               ),
-              actions: [SizedBox.shrink()],
+              actions: const [SizedBox.shrink()],
             ),
           Expanded(
             child: TabBarView(
@@ -190,8 +213,13 @@ class _EditTripDialogState extends State<_EditTripDialog> {
     if (!_formKey.currentState!.validate()) return;
     if (_end.isBefore(_start)) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('La fecha de fin debe ser posterior al inicio.'),
+        SnackBar(
+          content: Text(
+            context.tr(
+              'La fecha de fin debe ser posterior al inicio.',
+              'The end date must be after the start date.',
+            ),
+          ),
         ),
       );
       return;
@@ -215,7 +243,11 @@ class _EditTripDialogState extends State<_EditTripDialog> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo actualizar el viaje: $error')),
+          SnackBar(
+            content: Text(
+              '${context.tr('No se pudo actualizar el viaje:', 'Could not update trip:')} $error',
+            ),
+          ),
         );
       }
     } finally {
@@ -225,9 +257,12 @@ class _EditTripDialogState extends State<_EditTripDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final dateFormat = DateFormat('d MMM yyyy', 'es');
+    final dateFormat = DateFormat(
+      'd MMM yyyy',
+      context.isEnglish ? 'en' : 'es',
+    );
     return AlertDialog(
-      title: const Text('Editar viaje'),
+      title: Text(context.tr('Editar viaje', 'Edit trip')),
       content: SizedBox(
         width: 440,
         child: Form(
@@ -238,23 +273,29 @@ class _EditTripDialogState extends State<_EditTripDialog> {
               children: [
                 TextFormField(
                   controller: _title,
-                  decoration: const InputDecoration(labelText: 'Título'),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Título', 'Title'),
+                  ),
                   validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Campo obligatorio'
+                      ? context.tr('Campo obligatorio', 'Required field')
                       : null,
                 ),
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _destination,
-                  decoration: const InputDecoration(labelText: 'Destino'),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Destino', 'Destination'),
+                  ),
                   validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Campo obligatorio'
+                      ? context.tr('Campo obligatorio', 'Required field')
                       : null,
                 ),
                 TextFormField(
                   controller: _description,
                   maxLines: 2,
-                  decoration: const InputDecoration(labelText: 'Descripción'),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Descripción', 'Description'),
+                  ),
                 ),
                 const SizedBox(height: 10),
                 Row(
@@ -286,7 +327,7 @@ class _EditTripDialogState extends State<_EditTripDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
-          child: const Text('Cancelar'),
+          child: Text(context.tr('Cancelar', 'Cancel')),
         ),
         FilledButton(
           onPressed: _busy ? null : _save,
@@ -295,7 +336,7 @@ class _EditTripDialogState extends State<_EditTripDialog> {
                   dimension: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Guardar'),
+              : Text(context.tr('Guardar', 'Save')),
         ),
       ],
     );

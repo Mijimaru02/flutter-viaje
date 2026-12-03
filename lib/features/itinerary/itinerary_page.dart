@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../app_language.dart';
+
 class ItineraryPage extends StatefulWidget {
   const ItineraryPage({super.key, required this.trip});
 
@@ -15,14 +17,15 @@ class ItineraryPage extends StatefulWidget {
 
 class _ItineraryPageState extends State<ItineraryPage>
     with WidgetsBindingObserver {
-  static const _categories = {
-    'transporte': 'Transporte',
-    'alojamiento': 'Alojamiento',
-    'comida': 'Comida',
-    'visita': 'Visita',
-    'tiempo_libre': 'Tiempo libre',
+  Map<String, String> get _categories => {
+    'transporte': context.tr('Transporte', 'Transport'),
+    'alojamiento': context.tr('Alojamiento', 'Accommodation'),
+    'comida': context.tr('Comida', 'Food'),
+    'visita': context.tr('Visita', 'Sightseeing'),
+    'tiempo_libre': context.tr('Tiempo libre', 'Free time'),
   };
-  final _dateFormat = DateFormat('EEEE, d MMMM', 'es');
+  DateFormat get _dateFormat =>
+      DateFormat('EEEE, d MMMM', context.isEnglish ? 'en' : 'es');
   List<Map<String, dynamic>> _activities = [];
   bool _loading = true;
   Object? _error;
@@ -123,7 +126,11 @@ class _ItineraryPageState extends State<ItineraryPage>
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo eliminar la actividad: $error')),
+          SnackBar(
+            content: Text(
+              '${context.tr('No se pudo eliminar la actividad:', 'Could not delete activity:')} $error',
+            ),
+          ),
         );
       }
     }
@@ -149,7 +156,7 @@ class _ItineraryPageState extends State<ItineraryPage>
       floatingActionButton: canCreate
           ? FloatingActionButton(
               onPressed: () => _editActivity(),
-              tooltip: 'Añadir actividad',
+              tooltip: context.tr('Añadir actividad', 'Add activity'),
               child: const Icon(Icons.add),
             )
           : null,
@@ -160,7 +167,7 @@ class _ItineraryPageState extends State<ItineraryPage>
             child: Row(
               children: [
                 IconButton(
-                  tooltip: 'Día anterior',
+                  tooltip: context.tr('Día anterior', 'Previous day'),
                   onPressed: _selectedDay.isAfter(startDate)
                       ? () => setState(
                           () => _selectedDay = DateTime(
@@ -185,7 +192,7 @@ class _ItineraryPageState extends State<ItineraryPage>
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Día siguiente',
+                  tooltip: context.tr('Día siguiente', 'Next day'),
                   onPressed: _selectedDay.isBefore(endDate)
                       ? () => setState(
                           () => _selectedDay = DateTime(
@@ -204,11 +211,15 @@ class _ItineraryPageState extends State<ItineraryPage>
             padding: const EdgeInsets.all(12),
             child: DropdownButtonFormField<String>(
               initialValue: _category ?? '',
-              decoration: const InputDecoration(labelText: 'Filtrar categoría'),
+              decoration: InputDecoration(
+                labelText: context.tr('Filtrar categoría', 'Filter category'),
+              ),
               items: [
-                const DropdownMenuItem<String>(
+                DropdownMenuItem<String>(
                   value: '',
-                  child: Text('Todas las categorías'),
+                  child: Text(
+                    context.tr('Todas las categorías', 'All categories'),
+                  ),
                 ),
                 ..._categories.entries.map(
                   (entry) => DropdownMenuItem<String>(
@@ -231,8 +242,14 @@ class _ItineraryPageState extends State<ItineraryPage>
                 ? Center(
                     child: Text(
                       _category == null
-                          ? 'No hay actividades para este día.'
-                          : 'No hay actividades de esta categoría.',
+                          ? context.tr(
+                              'No hay actividades para este día.',
+                              'No activities for this day.',
+                            )
+                          : context.tr(
+                              'No hay actividades de esta categoría.',
+                              'No activities in this category.',
+                            ),
                       textAlign: TextAlign.center,
                     ),
                   )
@@ -267,12 +284,17 @@ class _ItineraryPageState extends State<ItineraryPage>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('No se pudo cargar la agenda.'),
+          Text(
+            context.tr(
+              'No se pudo cargar la agenda.',
+              'Could not load itinerary.',
+            ),
+          ),
           Text('$_error', textAlign: TextAlign.center),
           TextButton.icon(
             onPressed: _load,
             icon: const Icon(Icons.refresh),
-            label: const Text('Reintentar'),
+            label: Text(context.tr('Reintentar', 'Retry')),
           ),
         ],
       ),
@@ -298,7 +320,7 @@ class _ItineraryPageState extends State<ItineraryPage>
         onTap: canEdit ? () => _editActivity(activity) : null,
         trailing: canEdit
             ? IconButton(
-                tooltip: 'Eliminar actividad',
+                tooltip: context.tr('Eliminar actividad', 'Delete activity'),
                 icon: const Icon(Icons.delete_outline),
                 onPressed: () => _deleteActivity(activity),
               )
@@ -388,8 +410,13 @@ class _ActivityDialogState extends State<_ActivityDialog> {
         (_end!.hour < _start.hour ||
             (_end!.hour == _start.hour && _end!.minute <= _start.minute))) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('La hora de fin debe ser posterior al inicio.'),
+        SnackBar(
+          content: Text(
+            context.tr(
+              'La hora de fin debe ser posterior al inicio.',
+              'The end time must be after the start time.',
+            ),
+          ),
         ),
       );
       return;
@@ -419,7 +446,11 @@ class _ActivityDialogState extends State<_ActivityDialog> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo guardar la actividad: $error')),
+          SnackBar(
+            content: Text(
+              '${context.tr('No se pudo guardar la actividad:', 'Could not save activity:')} $error',
+            ),
+          ),
         );
       }
     } finally {
@@ -429,10 +460,15 @@ class _ActivityDialogState extends State<_ActivityDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final dateFormat = DateFormat('d MMM yyyy', 'es');
+    final dateFormat = DateFormat(
+      'd MMM yyyy',
+      context.isEnglish ? 'en' : 'es',
+    );
     return AlertDialog(
       title: Text(
-        widget.activity == null ? 'Nueva actividad' : 'Editar actividad',
+        widget.activity == null
+            ? context.tr('Nueva actividad', 'New activity')
+            : context.tr('Editar actividad', 'Edit activity'),
       ),
       content: SizedBox(
         width: 440,
@@ -444,15 +480,19 @@ class _ActivityDialogState extends State<_ActivityDialog> {
               children: [
                 TextFormField(
                   controller: _title,
-                  decoration: const InputDecoration(labelText: 'Título'),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Título', 'Title'),
+                  ),
                   validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Campo obligatorio'
+                      ? context.tr('Campo obligatorio', 'Required field')
                       : null,
                 ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   initialValue: _category,
-                  decoration: const InputDecoration(labelText: 'Categoría'),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Categoría', 'Category'),
+                  ),
                   items: widget.categories.entries
                       .map(
                         (entry) => DropdownMenuItem(
@@ -483,7 +523,9 @@ class _ActivityDialogState extends State<_ActivityDialog> {
                                 final time = await _chooseTime(_start);
                                 if (time != null) setState(() => _start = time);
                               },
-                        child: Text('Inicio ${_start.format(context)}'),
+                        child: Text(
+                          '${context.tr('Inicio', 'Start')} ${_start.format(context)}',
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -500,8 +542,8 @@ class _ActivityDialogState extends State<_ActivityDialog> {
                               },
                         child: Text(
                           _end == null
-                              ? 'Fin opcional'
-                              : 'Fin ${_end!.format(context)}',
+                              ? context.tr('Fin opcional', 'End time optional')
+                              : '${context.tr('Fin', 'End')} ${_end!.format(context)}',
                         ),
                       ),
                     ),
@@ -512,20 +554,28 @@ class _ActivityDialogState extends State<_ActivityDialog> {
                     alignment: Alignment.centerRight,
                     child: TextButton(
                       onPressed: () => setState(() => _end = null),
-                      child: const Text('Quitar hora de fin'),
+                      child: Text(
+                        context.tr('Quitar hora de fin', 'Remove end time'),
+                      ),
                     ),
                   ),
                 TextFormField(
                   controller: _address,
-                  decoration: const InputDecoration(
-                    labelText: 'Dirección (opcional)',
+                  decoration: InputDecoration(
+                    labelText: context.tr(
+                      'Dirección (opcional)',
+                      'Address (optional)',
+                    ),
                   ),
                 ),
                 TextFormField(
                   controller: _notes,
                   maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Notas (opcional)',
+                  decoration: InputDecoration(
+                    labelText: context.tr(
+                      'Notas (opcional)',
+                      'Notes (optional)',
+                    ),
                   ),
                 ),
               ],
@@ -536,7 +586,7 @@ class _ActivityDialogState extends State<_ActivityDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
-          child: const Text('Cancelar'),
+          child: Text(context.tr('Cancelar', 'Cancel')),
         ),
         FilledButton(
           onPressed: _busy ? null : _save,
@@ -545,7 +595,7 @@ class _ActivityDialogState extends State<_ActivityDialog> {
                   dimension: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Guardar'),
+              : Text(context.tr('Guardar', 'Save')),
         ),
       ],
     );

@@ -1,3 +1,5 @@
-const supabaseUrl = 'https://sznwctyvrzgvwxprmxpu.supabase.co';
-const supabasePublishableKey =
-    'sb_publishable_HCcSKvMQ16iAq2yHc58H-g_DyaR6ZCB';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
+String get supabaseUrl => dotenv.env['SUPABASE_URL'] ?? '';
+String get supabasePublishableKey =>
+    dotenv.env['SUPABASE_PUBLISHABLE_KEY'] ?? '';

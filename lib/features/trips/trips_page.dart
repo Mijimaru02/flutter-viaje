@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../app_language.dart';
 import 'trip_detail_page.dart';
 
 class TripsPage extends StatefulWidget {
@@ -16,18 +17,17 @@ class _TripsPageState extends State<TripsPage> {
   bool _loading = true;
   Object? _error;
   List<Map<String, dynamic>> _trips = [];
-  final _dateFormat = DateFormat('d MMM yyyy', 'es');
 
   SupabaseClient get _client => Supabase.instance.client;
 
   String _roleLabel(String role) {
     switch (role) {
       case 'propietario':
-        return 'Propietario';
+        return context.tr('Propietario', 'Owner');
       case 'editor':
         return 'Editor';
       case 'lector':
-        return 'Lector';
+        return context.tr('Lector', 'Viewer');
       default:
         return role;
     }
@@ -86,20 +86,22 @@ class _TripsPageState extends State<TripsPage> {
     final token = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Aceptar invitación'),
+        title: Text(context.tr('Aceptar invitación', 'Accept invitation')),
         content: TextField(
           controller: tokenController,
-          decoration: const InputDecoration(labelText: 'Código de invitación'),
+          decoration: InputDecoration(
+            labelText: context.tr('Código de invitación', 'Invitation code'),
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancelar'),
+            child: Text(context.tr('Cancelar', 'Cancel')),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.pop(context, tokenController.text.trim()),
-            child: const Text('Aceptar'),
+            child: Text(context.tr('Aceptar', 'Accept')),
           ),
         ],
       ),
@@ -116,8 +118,11 @@ class _TripsPageState extends State<TripsPage> {
         SnackBar(
           content: Text(
             result == 'already_member'
-                ? 'Ya formas parte de este viaje.'
-                : 'Te has unido al viaje.',
+                ? context.tr(
+                    'Ya formas parte de este viaje.',
+                    'You are already part of this trip.',
+                  )
+                : context.tr('Te has unido al viaje.', 'You joined the trip.'),
           ),
         ),
       );
@@ -125,7 +130,11 @@ class _TripsPageState extends State<TripsPage> {
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('No se pudo aceptar la invitación: $error')),
+        SnackBar(
+          content: Text(
+            '${context.tr('No se pudo aceptar la invitación:', 'Could not accept invitation:')} $error',
+          ),
+        ),
       );
     }
   }
@@ -145,7 +154,7 @@ class _TripsPageState extends State<TripsPage> {
       final name = await showDialog<String>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Tu perfil'),
+          title: Text(context.tr('Tu perfil', 'Your profile')),
           insetPadding: const EdgeInsets.symmetric(horizontal: 24),
           content: SizedBox(
             width: 360,
@@ -155,9 +164,14 @@ class _TripsPageState extends State<TripsPage> {
                 controller: controller,
                 autofocus: true,
                 maxLength: 80,
-                decoration: const InputDecoration(labelText: 'Nombre visible'),
+                decoration: InputDecoration(
+                  labelText: context.tr('Nombre visible', 'Display name'),
+                ),
                 validator: (value) => value == null || value.trim().isEmpty
-                    ? 'El nombre no puede estar vacío'
+                    ? context.tr(
+                        'El nombre no puede estar vacío',
+                        'Name cannot be empty',
+                      )
                     : null,
               ),
             ),
@@ -165,7 +179,7 @@ class _TripsPageState extends State<TripsPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar'),
+              child: Text(context.tr('Cancelar', 'Cancel')),
             ),
             FilledButton(
               onPressed: () {
@@ -173,7 +187,7 @@ class _TripsPageState extends State<TripsPage> {
                   Navigator.pop(context, controller.text.trim());
                 }
               },
-              child: const Text('Guardar'),
+              child: Text(context.tr('Guardar', 'Save')),
             ),
           ],
         ),
@@ -184,13 +198,22 @@ class _TripsPageState extends State<TripsPage> {
           .update({'display_name': name})
           .eq('id', userId);
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Perfil actualizado.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              context.tr('Perfil actualizado.', 'Profile updated.'),
+            ),
+          ),
+        );
       }
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo actualizar el perfil: $error')),
+          SnackBar(
+            content: Text(
+              '${context.tr('No se pudo actualizar el perfil:', 'Could not update profile:')} $error',
+            ),
+          ),
         );
       }
     } finally {
@@ -204,7 +227,11 @@ class _TripsPageState extends State<TripsPage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo cerrar la sesión: $error')),
+          SnackBar(
+            content: Text(
+              '${context.tr('No se pudo cerrar la sesión:', 'Could not sign out:')} $error',
+            ),
+          ),
         );
       }
     }
@@ -215,22 +242,27 @@ class _TripsPageState extends State<TripsPage> {
     final visibleTrips = _trips
         .where((trip) => (trip['archived_at'] != null) == _showArchived)
         .toList();
+    final dateFormat = DateFormat(
+      'd MMM yyyy',
+      context.isEnglish ? 'en' : 'es',
+    );
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mis viajes'),
+        title: Text(context.tr('Mis viajes', 'My trips')),
         actions: [
+          const LanguageToggle(),
           IconButton(
-            tooltip: 'Editar perfil',
+            tooltip: context.tr('Editar perfil', 'Edit profile'),
             onPressed: _editProfile,
             icon: const Icon(Icons.account_circle_outlined),
           ),
           IconButton(
-            tooltip: 'Aceptar invitación',
+            tooltip: context.tr('Aceptar invitación', 'Accept invitation'),
             onPressed: _acceptInvitation,
             icon: const Icon(Icons.mark_email_unread_outlined),
           ),
           IconButton(
-            tooltip: 'Cerrar sesión',
+            tooltip: context.tr('Cerrar sesión', 'Sign out'),
             onPressed: _signOut,
             icon: const Icon(Icons.logout),
           ),
@@ -239,16 +271,22 @@ class _TripsPageState extends State<TripsPage> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _createTrip,
         icon: const Icon(Icons.add),
-        label: const Text('Nuevo viaje'),
+        label: Text(context.tr('Nuevo viaje', 'New trip')),
       ),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
             child: SegmentedButton<bool>(
-              segments: const [
-                ButtonSegment(value: false, label: Text('Activos')),
-                ButtonSegment(value: true, label: Text('Archivados')),
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  label: Text(context.tr('Activos', 'Active')),
+                ),
+                ButtonSegment(
+                  value: true,
+                  label: Text(context.tr('Archivados', 'Archived')),
+                ),
               ],
               selected: {_showArchived},
               onSelectionChanged: (selection) =>
@@ -264,8 +302,14 @@ class _TripsPageState extends State<TripsPage> {
                 ? Center(
                     child: Text(
                       _showArchived
-                          ? 'No hay viajes archivados.'
-                          : 'Aún no participas en ningún viaje.',
+                          ? context.tr(
+                              'No hay viajes archivados.',
+                              'There are no archived trips.',
+                            )
+                          : context.tr(
+                              'Aún no participas en ningún viaje.',
+                              "You haven't joined any trips yet.",
+                            ),
                     ),
                   )
                 : RefreshIndicator(
@@ -283,9 +327,9 @@ class _TripsPageState extends State<TripsPage> {
                             title: Text(trip['title'] as String),
                             subtitle: Text(
                               '${trip['destination']} · '
-                              '${_dateFormat.format(DateTime.parse(trip['start_date'] as String))} - '
-                              '${_dateFormat.format(DateTime.parse(trip['end_date'] as String))}\n'
-                              'Rol: ${_roleLabel(trip['role'] as String)}',
+                              '${dateFormat.format(DateTime.parse(trip['start_date'] as String))} - '
+                              '${dateFormat.format(DateTime.parse(trip['end_date'] as String))}\n'
+                              '${context.tr('Rol:', 'Role:')} ${_roleLabel(trip['role'] as String)}',
                             ),
                             isThreeLine: true,
                             trailing: const Icon(Icons.chevron_right),
@@ -376,7 +420,11 @@ class _CreateTripDialogState extends State<_CreateTripDialog> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo crear el viaje: $error')),
+          SnackBar(
+            content: Text(
+              '${context.tr('No se pudo crear el viaje:', 'Could not create trip:')} $error',
+            ),
+          ),
         );
       }
     } finally {
@@ -386,9 +434,9 @@ class _CreateTripDialogState extends State<_CreateTripDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final formatter = DateFormat('d MMM yyyy', 'es');
+    final formatter = DateFormat('d MMM yyyy', context.isEnglish ? 'en' : 'es');
     return AlertDialog(
-      title: const Text('Crear viaje'),
+      title: Text(context.tr('Crear viaje', 'Create trip')),
       content: SizedBox(
         width: 440,
         child: Form(
@@ -399,25 +447,35 @@ class _CreateTripDialogState extends State<_CreateTripDialog> {
               children: [
                 TextFormField(
                   controller: _title,
-                  decoration: const InputDecoration(labelText: 'Título'),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Título', 'Title'),
+                  ),
                   validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Introduce un título'
+                      ? context.tr('Introduce un título', 'Enter a title')
                       : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _destination,
-                  decoration: const InputDecoration(labelText: 'Destino'),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Destino', 'Destination'),
+                  ),
                   validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Introduce un destino'
+                      ? context.tr(
+                          'Introduce un destino',
+                          'Enter a destination',
+                        )
                       : null,
                 ),
                 const SizedBox(height: 12),
                 TextFormField(
                   controller: _description,
                   maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Descripción (opcional)',
+                  decoration: InputDecoration(
+                    labelText: context.tr(
+                      'Descripción (opcional)',
+                      'Description (optional)',
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -428,7 +486,7 @@ class _CreateTripDialogState extends State<_CreateTripDialog> {
                         onPressed: _busy ? null : () => _pickDate(start: true),
                         child: Text(
                           _start == null
-                              ? 'Inicio *'
+                              ? context.tr('Inicio *', 'Start *')
                               : formatter.format(_start!),
                         ),
                       ),
@@ -438,18 +496,25 @@ class _CreateTripDialogState extends State<_CreateTripDialog> {
                       child: OutlinedButton(
                         onPressed: _busy ? null : () => _pickDate(start: false),
                         child: Text(
-                          _end == null ? 'Fin *' : formatter.format(_end!),
+                          _end == null
+                              ? context.tr('Fin *', 'End *')
+                              : formatter.format(_end!),
                         ),
                       ),
                     ),
                   ],
                 ),
                 if (_start == null || _end == null)
-                  const Align(
+                  Align(
                     alignment: Alignment.centerLeft,
                     child: Padding(
                       padding: EdgeInsets.only(top: 6),
-                      child: Text('Selecciona las fechas del viaje.'),
+                      child: Text(
+                        context.tr(
+                          'Selecciona las fechas del viaje.',
+                          'Select the trip dates.',
+                        ),
+                      ),
                     ),
                   ),
               ],
@@ -460,7 +525,7 @@ class _CreateTripDialogState extends State<_CreateTripDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
-          child: const Text('Cancelar'),
+          child: Text(context.tr('Cancelar', 'Cancel')),
         ),
         FilledButton(
           onPressed: _busy ? null : _save,
@@ -469,7 +534,7 @@ class _CreateTripDialogState extends State<_CreateTripDialog> {
                   dimension: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Text('Crear'),
+              : Text(context.tr('Crear', 'Create')),
         ),
       ],
     );
@@ -489,14 +554,19 @@ class _LoadError extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text('No se pudieron cargar los viajes.'),
+          Text(
+            context.tr(
+              'No se pudieron cargar los viajes.',
+              'Could not load trips.',
+            ),
+          ),
           const SizedBox(height: 4),
           Text('$error', textAlign: TextAlign.center),
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh),
-            label: const Text('Reintentar'),
+            label: Text(context.tr('Reintentar', 'Retry')),
           ),
         ],
       ),

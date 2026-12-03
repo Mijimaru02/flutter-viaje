@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../app_language.dart';
+
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
 
@@ -42,8 +44,13 @@ class _AuthPageState extends State<AuthPage> {
         );
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Cuenta creada. Confirma el correo si se solicita.'),
+          SnackBar(
+            content: Text(
+              context.tr(
+                'Cuenta creada. Confirma el correo si se solicita.',
+                'Account created. Confirm your email if requested.',
+              ),
+            ),
           ),
         );
       } else {
@@ -56,14 +63,21 @@ class _AuthPageState extends State<AuthPage> {
       if (!_register && error.code == 'invalid_credentials') {
         if (mounted) {
           setState(
-            () => _loginError = 'El correo o la contraseña no son correctos.',
+            () => _loginError = context.tr(
+              'El correo o la contraseña no son correctos.',
+              'The email or password is incorrect.',
+            ),
           );
         }
       } else {
         _showError(error.message);
       }
     } catch (error) {
-      _showError('No se pudo completar el acceso: $error');
+      if (mounted) {
+        _showError(
+          '${context.tr('No se pudo completar el acceso:', 'Could not complete sign in:')} $error',
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -72,7 +86,12 @@ class _AuthPageState extends State<AuthPage> {
   Future<void> _recoverPassword() async {
     final email = _email.text.trim();
     if (email.isEmpty || !email.contains('@')) {
-      _showError('Introduce un correo válido para recuperar el acceso.');
+      _showError(
+        context.tr(
+          'Introduce un correo válido para recuperar el acceso.',
+          'Enter a valid email address to recover your account.',
+        ),
+      );
       return;
     }
     setState(() => _busy = true);
@@ -80,19 +99,26 @@ class _AuthPageState extends State<AuthPage> {
       await Supabase.instance.client.auth.resetPasswordForEmail(
         email,
         redirectTo: kIsWeb
-            ? Uri.base.origin
+            ? '${Uri.base.origin}/?type=recovery'
             : 'com.example.viajeencomun://reset-callback',
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Se ha enviado el correo de recuperación.'),
+        SnackBar(
+          content: Text(
+            context.tr(
+              'Se ha enviado el correo de recuperación.',
+              'Password recovery email sent.',
+            ),
+          ),
         ),
       );
     } on AuthException catch (error) {
       _showError(error.message);
     } catch (error) {
-      _showError('No se pudo solicitar la recuperación: $error');
+      _showError(
+        '${context.tr('No se pudo solicitar la recuperación:', 'Could not request password recovery:')} $error',
+      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -108,6 +134,7 @@ class _AuthPageState extends State<AuthPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(actions: const [LanguageToggle()]),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -122,7 +149,9 @@ class _AuthPageState extends State<AuthPage> {
                     const Icon(Icons.travel_explore, size: 52),
                     const SizedBox(height: 12),
                     Text(
-                      _register ? 'Crear cuenta' : 'Viaje en Común',
+                      _register
+                          ? context.tr('Crear cuenta', 'Create account')
+                          : 'Viaje en Común',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.headlineMedium,
                     ),
@@ -131,12 +160,18 @@ class _AuthPageState extends State<AuthPage> {
                       TextFormField(
                         controller: _name,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Nombre visible',
+                        decoration: InputDecoration(
+                          labelText: context.tr(
+                            'Nombre visible',
+                            'Display name',
+                          ),
                         ),
                         validator: (value) =>
                             value == null || value.trim().isEmpty
-                            ? 'Introduce tu nombre'
+                            ? context.tr(
+                                'Introduce tu nombre',
+                                'Enter your name',
+                              )
                             : null,
                       ),
                       const SizedBox(height: 12),
@@ -151,7 +186,7 @@ class _AuthPageState extends State<AuthPage> {
                         }
                       },
                       decoration: InputDecoration(
-                        labelText: 'Correo',
+                        labelText: context.tr('Correo', 'Email'),
                         error: _loginError == null
                             ? null
                             : const SizedBox.shrink(),
@@ -160,7 +195,10 @@ class _AuthPageState extends State<AuthPage> {
                           value == null ||
                               !RegExp(r'^[^@]+@[^@]+\.[^@]+$')
                                   .hasMatch(value.trim())
-                          ? 'Introduce un correo válido'
+                          ? context.tr(
+                              'Introduce un correo válido',
+                              'Enter a valid email address',
+                            )
                           : null,
                     ),
                     const SizedBox(height: 12),
@@ -173,11 +211,14 @@ class _AuthPageState extends State<AuthPage> {
                         }
                       },
                       decoration: InputDecoration(
-                        labelText: 'Contraseña',
+                        labelText: context.tr('Contraseña', 'Password'),
                         errorText: _loginError,
                       ),
                       validator: (value) => value == null || value.length < 8
-                          ? 'Usa al menos 8 caracteres'
+                          ? context.tr(
+                              'Usa al menos 8 caracteres',
+                              'Use at least 8 characters',
+                            )
                           : null,
                     ),
                     const SizedBox(height: 20),
@@ -188,12 +229,21 @@ class _AuthPageState extends State<AuthPage> {
                               dimension: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : Text(_register ? 'Crear cuenta' : 'Iniciar sesión'),
+                          : Text(
+                              _register
+                                  ? context.tr('Crear cuenta', 'Create account')
+                                  : context.tr('Iniciar sesión', 'Sign in'),
+                            ),
                     ),
                     if (!_register)
                       TextButton(
                         onPressed: _busy ? null : _recoverPassword,
-                        child: const Text('He olvidado mi contraseña'),
+                        child: Text(
+                          context.tr(
+                            'He olvidado mi contraseña',
+                            'I forgot my password',
+                          ),
+                        ),
                       ),
                     TextButton(
                       onPressed: _busy
@@ -204,8 +254,14 @@ class _AuthPageState extends State<AuthPage> {
                             }),
                       child: Text(
                         _register
-                            ? 'Ya tengo una cuenta'
-                            : 'Crear una cuenta nueva',
+                            ? context.tr(
+                                'Ya tengo una cuenta',
+                                'I already have an account',
+                              )
+                            : context.tr(
+                                'Crear una cuenta nueva',
+                                'Create a new account',
+                              ),
                       ),
                     ),
                   ],

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../app_language.dart';
+
 class PasswordRecoveryPage extends StatefulWidget {
   const PasswordRecoveryPage({super.key, required this.onCompleted});
 
@@ -37,7 +39,7 @@ class _PasswordRecoveryPageState extends State<PasswordRecoveryPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'No se pudo actualizar la contraseña: ${error.message}',
+              '${context.tr('No se pudo actualizar la contraseña:', 'Could not update password:')} ${error.message}',
             ),
           ),
         );
@@ -46,7 +48,9 @@ class _PasswordRecoveryPageState extends State<PasswordRecoveryPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('No se pudo actualizar la contraseña: $error'),
+            content: Text(
+              '${context.tr('No se pudo actualizar la contraseña:', 'Could not update password:')} $error',
+            ),
           ),
         );
       }
@@ -57,7 +61,10 @@ class _PasswordRecoveryPageState extends State<PasswordRecoveryPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Nueva contraseña')),
+    appBar: AppBar(
+      title: Text(context.tr('Nueva contraseña', 'New password')),
+      actions: const [LanguageToggle()],
+    ),
     body: _updated
         ? Center(
             child: Padding(
@@ -67,11 +74,13 @@ class _PasswordRecoveryPageState extends State<PasswordRecoveryPage> {
                 children: [
                   const Icon(Icons.check_circle_outline, size: 48),
                   const SizedBox(height: 12),
-                  const Text('Contraseña actualizada.'),
+                  Text(
+                    context.tr('Contraseña actualizada.', 'Password updated.'),
+                  ),
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: widget.onCompleted,
-                    child: const Text('Continuar'),
+                    child: Text(context.tr('Continuar', 'Continue')),
                   ),
                 ],
               ),
@@ -90,22 +99,34 @@ class _PasswordRecoveryPageState extends State<PasswordRecoveryPage> {
                       TextFormField(
                         controller: _password,
                         obscureText: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Nueva contraseña',
+                        decoration: InputDecoration(
+                          labelText: context.tr(
+                            'Nueva contraseña',
+                            'New password',
+                          ),
                         ),
                         validator: (value) => value == null || value.length < 8
-                            ? 'Usa al menos 8 caracteres'
+                            ? context.tr(
+                                'Usa al menos 8 caracteres',
+                                'Use at least 8 characters',
+                              )
                             : null,
                       ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _confirmation,
                         obscureText: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Repite la contraseña',
+                        decoration: InputDecoration(
+                          labelText: context.tr(
+                            'Repite la contraseña',
+                            'Repeat password',
+                          ),
                         ),
                         validator: (value) => value != _password.text
-                            ? 'Las contraseñas no coinciden'
+                            ? context.tr(
+                                'Las contraseñas no coinciden',
+                                'Passwords do not match',
+                              )
                             : null,
                       ),
                       const SizedBox(height: 20),
@@ -118,7 +139,12 @@ class _PasswordRecoveryPageState extends State<PasswordRecoveryPage> {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Text('Actualizar contraseña'),
+                            : Text(
+                                context.tr(
+                                  'Actualizar contraseña',
+                                  'Update password',
+                                ),
+                              ),
                       ),
                     ],
                   ),

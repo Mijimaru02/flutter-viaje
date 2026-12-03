@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../app_language.dart';
 import 'expense_calculator.dart';
 
 class ExpensesPage extends StatefulWidget {
@@ -15,15 +16,19 @@ class ExpensesPage extends StatefulWidget {
 }
 
 class _ExpensesPageState extends State<ExpensesPage> {
-  static const _categories = {
-    'transporte': 'Transporte',
-    'alojamiento': 'Alojamiento',
-    'comida': 'Comida',
-    'visita': 'Visita',
-    'otros': 'Otros',
+  Map<String, String> get _categories => {
+    'transporte': context.tr('Transporte', 'Transport'),
+    'alojamiento': context.tr('Alojamiento', 'Accommodation'),
+    'comida': context.tr('Comida', 'Food'),
+    'visita': context.tr('Visita', 'Sightseeing'),
+    'otros': context.tr('Otros', 'Other'),
   };
-  final _currency = NumberFormat.currency(locale: 'es_ES', symbol: '€');
-  final _dateFormat = DateFormat('d MMM yyyy', 'es');
+  NumberFormat get _currency => NumberFormat.currency(
+    locale: context.isEnglish ? 'en_GB' : 'es_ES',
+    symbol: '€',
+  );
+  DateFormat get _dateFormat =>
+      DateFormat('d MMM yyyy', context.isEnglish ? 'en' : 'es');
   List<Map<String, dynamic>> _members = [];
   List<Map<String, dynamic>> _expenses = [];
   List<Map<String, dynamic>> _settlements = [];
@@ -46,7 +51,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
       member['user_id'] as String:
           (member['profiles'] as Map<String, dynamic>?)?['display_name']
               as String? ??
-          'Viajero',
+          context.tr('Viajero', 'Traveler'),
   };
 
   @override
@@ -216,7 +221,11 @@ class _ExpensesPageState extends State<ExpensesPage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo iniciar el pago: $error')),
+          SnackBar(
+            content: Text(
+              '${context.tr('No se pudo iniciar el pago:', 'Could not start payment:')} $error',
+            ),
+          ),
         );
         await _load();
       }
@@ -254,16 +263,21 @@ class _ExpensesPageState extends State<ExpensesPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Eliminar gasto'),
-        content: Text('¿Quieres eliminar «${expense['title']}» y su reparto?'),
+        title: Text(context.tr('Eliminar gasto', 'Delete expense')),
+        content: Text(
+          context.tr(
+            '¿Quieres eliminar «${expense['title']}» y su reparto?',
+            'Do you want to delete “${expense['title']}” and its split?',
+          ),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: Text(context.tr('Cancelar', 'Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Eliminar'),
+            child: Text(context.tr('Eliminar', 'Delete')),
           ),
         ],
       ),
@@ -278,7 +292,11 @@ class _ExpensesPageState extends State<ExpensesPage> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo eliminar el gasto: $error')),
+          SnackBar(
+            content: Text(
+              '${context.tr('No se pudo eliminar el gasto:', 'Could not delete expense:')} $error',
+            ),
+          ),
         );
       }
     }
@@ -301,15 +319,17 @@ class _ExpensesPageState extends State<ExpensesPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Pagó: ${_memberNames[expense['paid_by']]}'),
             Text(
-              'Fecha: ${_dateFormat.format(DateTime.parse(expense['expense_date'] as String))}',
+              '${context.tr('Pagó:', 'Paid by:')} ${_memberNames[expense['paid_by']]}',
             ),
             Text(
-              'Total: ${_currency.format((expense['amount_cents'] as int) / 100)}',
+              '${context.tr('Fecha:', 'Date:')} ${_dateFormat.format(DateTime.parse(expense['expense_date'] as String))}',
+            ),
+            Text(
+              '${context.tr('Total:', 'Total:')} ${_currency.format((expense['amount_cents'] as int) / 100)}',
             ),
             const SizedBox(height: 12),
-            const Text('Reparto'),
+            Text(context.tr('Reparto', 'Split')),
             ...splits.map(
               (split) => Text(
                 '${_memberNames[split['user_id']]}: '
@@ -321,7 +341,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cerrar'),
+            child: Text(context.tr('Cerrar', 'Close')),
           ),
         ],
       ),
@@ -341,8 +361,13 @@ class _ExpensesPageState extends State<ExpensesPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('No se pudieron cargar los gastos: $_error'),
-            TextButton(onPressed: _load, child: const Text('Reintentar')),
+            Text(
+              '${context.tr('No se pudieron cargar los gastos:', 'Could not load expenses:')} $_error',
+            ),
+            TextButton(
+              onPressed: _load,
+              child: Text(context.tr('Reintentar', 'Retry')),
+            ),
           ],
         ),
       );
@@ -376,7 +401,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
           ? FloatingActionButton.extended(
               onPressed: _addExpense,
               icon: const Icon(Icons.add),
-              label: const Text('Añadir gasto'),
+              label: Text(context.tr('Añadir gasto', 'Add expense')),
             )
           : null,
       body: RefreshIndicator(
@@ -391,7 +416,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Total registrado',
+                      context.tr('Total registrado', 'Total recorded'),
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     Text(
@@ -412,7 +437,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Filtrar gastos',
+              context.tr('Filtrar gastos', 'Filter expenses'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 6),
@@ -420,12 +445,12 @@ class _ExpensesPageState extends State<ExpensesPage> {
               spacing: 8,
               children: [
                 DropdownButton<String?>(
-                  hint: const Text('Categoría'),
+                  hint: Text(context.tr('Categoría', 'Category')),
                   value: _categoryFilter,
                   items: [
-                    const DropdownMenuItem<String?>(
+                    DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('Todas'),
+                      child: Text(context.tr('Todas', 'All')),
                     ),
                     ..._categories.entries.map(
                       (entry) => DropdownMenuItem<String?>(
@@ -437,12 +462,12 @@ class _ExpensesPageState extends State<ExpensesPage> {
                   onChanged: (value) => setState(() => _categoryFilter = value),
                 ),
                 DropdownButton<String?>(
-                  hint: const Text('Pagó'),
+                  hint: Text(context.tr('Pagó', 'Paid by')),
                   value: _payerFilter,
                   items: [
-                    const DropdownMenuItem<String?>(
+                    DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('Todos'),
+                      child: Text(context.tr('Todos', 'All')),
                     ),
                     ..._memberNames.entries.map(
                       (entry) => DropdownMenuItem<String?>(
@@ -456,9 +481,16 @@ class _ExpensesPageState extends State<ExpensesPage> {
               ],
             ),
             if (visible.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(28),
-                child: Center(child: Text('No hay gastos para mostrar.')),
+              Padding(
+                padding: const EdgeInsets.all(28),
+                child: Center(
+                  child: Text(
+                    context.tr(
+                      'No hay gastos para mostrar.',
+                      'No expenses to show.',
+                    ),
+                  ),
+                ),
               ),
             ...visible.map((expense) {
               final canEdit =
@@ -471,7 +503,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
                   title: Text(expense['title'] as String),
                   subtitle: Text(
                     '${_categories[expense['category']]} · '
-                    'Pagó ${_memberNames[expense['paid_by']]} · '
+                    '${context.tr('Pagó', 'Paid by')} ${_memberNames[expense['paid_by']]} · '
                     '${_dateFormat.format(DateTime.parse(expense['expense_date'] as String))}',
                   ),
                   trailing: Row(
@@ -485,12 +517,15 @@ class _ExpensesPageState extends State<ExpensesPage> {
                       ),
                       if (canEdit) ...[
                         IconButton(
-                          tooltip: 'Editar gasto',
+                          tooltip: context.tr('Editar gasto', 'Edit expense'),
                           icon: const Icon(Icons.edit_outlined),
                           onPressed: () => _editExpense(expense),
                         ),
                         IconButton(
-                          tooltip: 'Eliminar gasto',
+                          tooltip: context.tr(
+                            'Eliminar gasto',
+                            'Delete expense',
+                          ),
                           icon: const Icon(Icons.delete_outline),
                           onPressed: () => _deleteExpense(expense),
                         ),
@@ -529,33 +564,48 @@ class _ExpensesPageState extends State<ExpensesPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Liquidaciones por Stripe',
+              context.tr('Liquidaciones por Stripe', 'Stripe settlements'),
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
-            const Text(
-              'Stripe cobra al viajero que debe y transfiere el importe al '
-              'viajero que adelantó el dinero.',
+            Text(
+              context.tr(
+                'Stripe cobra al viajero que debe y transfiere el importe al '
+                    'viajero que adelantó el dinero.',
+                'Stripe charges the traveler who owes and transfers the amount '
+                    'to the traveler who paid upfront.',
+              ),
             ),
             const SizedBox(height: 8),
             if (_connectLoading)
               const LinearProgressIndicator()
             else if (_connectReady)
-              const ListTile(
+              ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(Icons.verified_outlined),
-                title: Text('Tu cuenta está preparada para recibir pagos.'),
+                title: Text(
+                  context.tr(
+                    'Tu cuenta está preparada para recibir pagos.',
+                    'Your account is ready to receive payments.',
+                  ),
+                ),
               )
             else
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text(
-                  'Configura Stripe Connect para recibir dinero',
+                title: Text(
+                  context.tr(
+                    'Configura Stripe Connect para recibir dinero',
+                    'Set up Stripe Connect to receive money',
+                  ),
                 ),
                 subtitle: Text(
                   _connectError == null
-                      ? 'Stripe solicitará los datos necesarios y verificará tu identidad.'
-                      : 'No se pudo consultar el estado: $_connectError',
+                      ? context.tr(
+                          'Stripe solicitará los datos necesarios y verificará tu identidad.',
+                          'Stripe will request the required details and verify your identity.',
+                        )
+                      : '${context.tr('No se pudo consultar el estado:', 'Could not check status:')} $_connectError',
                 ),
                 trailing: FilledButton.tonal(
                   onPressed: _connectBusy ? null : _startConnectOnboarding,
@@ -564,7 +614,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
                           dimension: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Configurar'),
+                      : Text(context.tr('Configurar', 'Set up')),
                 ),
               ),
             if (_connectUrl != null)
@@ -573,9 +623,17 @@ class _ExpensesPageState extends State<ExpensesPage> {
                 child: FilledButton.tonal(
                   onPressed: () => _openExternalPayment(
                     _connectUrl!,
-                    'No se pudo abrir el formulario de Stripe.',
+                    context.tr(
+                      'No se pudo abrir el formulario de Stripe.',
+                      'Could not open the Stripe form.',
+                    ),
                   ),
-                  child: const Text('Abrir formulario de Stripe'),
+                  child: Text(
+                    context.tr(
+                      'Abrir formulario de Stripe',
+                      'Open Stripe form',
+                    ),
+                  ),
                 ),
               ),
             if (!_connectLoading)
@@ -583,27 +641,45 @@ class _ExpensesPageState extends State<ExpensesPage> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: _refreshConnectStatus,
-                  child: const Text('Actualizar estado'),
+                  child: Text(
+                    context.tr('Actualizar estado', 'Refresh status'),
+                  ),
                 ),
               ),
             const Divider(),
             if (widget.trip['archived_at'] != null)
-              const Text('El viaje está archivado y no admite liquidaciones.')
+              Text(
+                context.tr(
+                  'El viaje está archivado y no admite liquidaciones.',
+                  'This trip is archived and does not allow settlements.',
+                ),
+              )
             else if (myPayments.isEmpty)
               Text(
                 activeForMe
-                    ? 'Tienes un pago pendiente de confirmación.'
+                    ? context.tr(
+                        'Tienes un pago pendiente de confirmación.',
+                        'You have a payment awaiting confirmation.',
+                      )
                     : (balances[currentUserId]?.balanceCents ?? 0) < 0
-                    ? 'No tienes otros pagos disponibles; revisa las liquidaciones en curso.'
-                    : 'No tienes pagos pendientes.',
+                    ? context.tr(
+                        'No tienes otros pagos disponibles; revisa las liquidaciones en curso.',
+                        'No other payments are available; check ongoing settlements.',
+                      )
+                    : context.tr(
+                        'No tienes pagos pendientes.',
+                        'You have no pending payments.',
+                      ),
               )
             else ...[
-              const Text('Pagos pendientes por realizar'),
+              Text(
+                context.tr('Pagos pendientes por realizar', 'Payments to make'),
+              ),
               for (final payment in myPayments)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(
-                    'Pagar a ${_memberNames[payment.recipientId] ?? 'Viajero'}',
+                    '${context.tr('Pagar a', 'Pay')} ${_memberNames[payment.recipientId] ?? context.tr('Viajero', 'Traveler')}',
                   ),
                   subtitle: Text(_currency.format(payment.amountCents / 100)),
                   trailing: FilledButton(
@@ -615,7 +691,7 @@ class _ExpensesPageState extends State<ExpensesPage> {
                             dimension: 18,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Pagar'),
+                        : Text(context.tr('Pagar', 'Pay')),
                   ),
                 ),
             ],
@@ -624,15 +700,25 @@ class _ExpensesPageState extends State<ExpensesPage> {
               FilledButton.icon(
                 onPressed: () => _openExternalPayment(
                   _checkoutUrl!,
-                  'No se pudo abrir Stripe Checkout.',
+                  context.tr(
+                    'No se pudo abrir Stripe Checkout.',
+                    'Could not open Stripe Checkout.',
+                  ),
                 ),
                 icon: const Icon(Icons.open_in_new),
-                label: const Text('Continuar a Stripe Checkout'),
+                label: Text(
+                  context.tr(
+                    'Continuar a Stripe Checkout',
+                    'Continue to Stripe Checkout',
+                  ),
+                ),
               ),
             ],
             if (_settlements.isNotEmpty) ...[
               const Divider(),
-              const Text('Historial de liquidaciones'),
+              Text(
+                context.tr('Historial de liquidaciones', 'Settlement history'),
+              ),
               for (final settlement in _settlements)
                 ListTile(
                   contentPadding: EdgeInsets.zero,
@@ -656,28 +742,31 @@ class _ExpensesPageState extends State<ExpensesPage> {
   }
 
   String _settlementStatusLabel(String status) => switch (status) {
-    'pending' => 'Pendiente de pago',
-    'payment_received' => 'Pago recibido; transferencia en curso',
-    'transferred' => 'Liquidado',
-    'failed' => 'Pago fallido',
-    'expired' => 'Checkout caducado',
-    _ => 'Estado desconocido',
+    'pending' => context.tr('Pendiente de pago', 'Awaiting payment'),
+    'payment_received' => context.tr(
+      'Pago recibido; transferencia en curso',
+      'Payment received; transfer in progress',
+    ),
+    'transferred' => context.tr('Liquidado', 'Settled'),
+    'failed' => context.tr('Pago fallido', 'Payment failed'),
+    'expired' => context.tr('Checkout caducado', 'Checkout expired'),
+    _ => context.tr('Estado desconocido', 'Unknown status'),
   };
 
   Widget _balanceTile(String userId, MemberBalance balance) {
     final amount = _currency.format(balance.balanceCents.abs() / 100);
     final label = balance.balanceCents > 0
-        ? 'Debe recibir $amount'
+        ? '${context.tr('Debe recibir', 'To receive')} $amount'
         : balance.balanceCents < 0
-        ? 'Debe aportar $amount'
-        : 'Al día';
+        ? '${context.tr('Debe aportar', 'To pay')} $amount'
+        : context.tr('Al día', 'Even');
     return ListTile(
       dense: true,
       contentPadding: EdgeInsets.zero,
-      title: Text(_memberNames[userId] ?? 'Viajero'),
+      title: Text(_memberNames[userId] ?? context.tr('Viajero', 'Traveler')),
       subtitle: Text(
-        'Pagado ${_currency.format(balance.paidCents / 100)} · '
-        'Le corresponde ${_currency.format(balance.assignedCents / 100)}',
+        '${context.tr('Pagado', 'Paid')} ${_currency.format(balance.paidCents / 100)} · '
+        '${context.tr('Le corresponde', 'Share')} ${_currency.format(balance.assignedCents / 100)}',
       ),
       trailing: Text(label),
     );
@@ -715,7 +804,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
       member['user_id'] as String:
           (member['profiles'] as Map<String, dynamic>?)?['display_name']
               as String? ??
-          'Viajero',
+          context.tr('Viajero', 'Traveler'),
   };
   late String _payer = widget.expense?['paid_by'] as String? ?? _userIds.first;
   final Set<String> _selected = {};
@@ -822,8 +911,13 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
     if (!_formKey.currentState!.validate()) return;
     if (_selected.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Selecciona al menos una persona para el reparto.'),
+        SnackBar(
+          content: Text(
+            context.tr(
+              'Selecciona al menos una persona para el reparto.',
+              'Select at least one person for the split.',
+            ),
+          ),
         ),
       );
       return;
@@ -838,7 +932,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
         try {
           amounts[id] = _parseCents(_customAmounts[id]?.text ?? '');
         } on FormatException {
-          _customErrors[id] = 'Importe no válido';
+          _customErrors[id] = context.tr('Importe no válido', 'Invalid amount');
         }
       }
       if (_customErrors.isNotEmpty) {
@@ -847,7 +941,10 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
       }
       if (amounts.values.fold<int>(0, (sum, amount) => sum + amount) != cents) {
         setState(
-          () => _splitError = 'Los importes deben sumar exactamente el total.',
+          () => _splitError = context.tr(
+            'Los importes deben sumar exactamente el total.',
+            'Amounts must add up to the exact total.',
+          ),
         );
         return;
       }
@@ -884,7 +981,11 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('No se pudo guardar el gasto: $error')),
+          SnackBar(
+            content: Text(
+              '${context.tr('No se pudo guardar el gasto:', 'Could not save expense:')} $error',
+            ),
+          ),
         );
       }
     } finally {
@@ -894,14 +995,21 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final currency = NumberFormat.currency(locale: 'es_ES', symbol: '€');
+    final currency = NumberFormat.currency(
+      locale: context.isEnglish ? 'en_GB' : 'es_ES',
+      symbol: '€',
+    );
     List<ExpenseAllocation> preview = [];
     final cents = _amountCents;
     if (!_custom && cents != null && cents > 0 && _selected.isNotEmpty) {
       preview = ExpenseCalculator.splitEqually(cents, _selected.toList());
     }
     return AlertDialog(
-      title: Text(widget.expense == null ? 'Nuevo gasto' : 'Editar gasto'),
+      title: Text(
+        widget.expense == null
+            ? context.tr('Nuevo gasto', 'New expense')
+            : context.tr('Editar gasto', 'Edit expense'),
+      ),
       content: SizedBox(
         width: 480,
         child: Form(
@@ -912,9 +1020,11 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
               children: [
                 TextFormField(
                   controller: _title,
-                  decoration: const InputDecoration(labelText: 'Concepto'),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Concepto', 'Description'),
+                  ),
                   validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Campo obligatorio'
+                      ? context.tr('Campo obligatorio', 'Required field')
                       : null,
                 ),
                 const SizedBox(height: 10),
@@ -923,17 +1033,23 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
                   ),
-                  decoration: const InputDecoration(
-                    labelText: 'Importe (€)',
-                    hintText: '10,00',
+                  decoration: InputDecoration(
+                    labelText: context.tr('Importe (€)', 'Amount (€)'),
+                    hintText: context.isEnglish ? '10.00' : '10,00',
                   ),
                   validator: (value) {
                     try {
                       if (_parseCents(value ?? '') <= 0) {
-                        return 'El importe debe ser positivo';
+                        return context.tr(
+                          'El importe debe ser positivo',
+                          'Amount must be positive',
+                        );
                       }
                     } on FormatException {
-                      return 'Introduce un importe con hasta dos decimales';
+                      return context.tr(
+                        'Introduce un importe con hasta dos decimales',
+                        'Enter an amount with up to two decimal places',
+                      );
                     }
                     return null;
                   },
@@ -941,7 +1057,9 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   initialValue: _category,
-                  decoration: const InputDecoration(labelText: 'Categoría'),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Categoría', 'Category'),
+                  ),
                   items: widget.categories.entries
                       .map(
                         (entry) => DropdownMenuItem(
@@ -957,7 +1075,9 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
                 const SizedBox(height: 8),
                 DropdownButtonFormField<String>(
                   initialValue: _payer,
-                  decoration: const InputDecoration(labelText: 'Pagado por'),
+                  decoration: InputDecoration(
+                    labelText: context.tr('Pagado por', 'Paid by'),
+                  ),
                   items: _userIds
                       .map(
                         (id) => DropdownMenuItem(
@@ -973,11 +1093,16 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
                 OutlinedButton.icon(
                   onPressed: _busy ? null : _chooseDate,
                   icon: const Icon(Icons.calendar_today),
-                  label: Text(DateFormat('d MMM yyyy', 'es').format(_date)),
+                  label: Text(
+                    DateFormat(
+                      'd MMM yyyy',
+                      context.isEnglish ? 'en' : 'es',
+                    ).format(_date),
+                  ),
                 ),
-                const Align(
+                Align(
                   alignment: Alignment.centerLeft,
-                  child: Text('Repartir entre'),
+                  child: Text(context.tr('Repartir entre', 'Split between')),
                 ),
                 ..._userIds.map((id) {
                   final selected = _selected.contains(id);
@@ -1030,7 +1155,9 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
                 }),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Importes personalizados'),
+                  title: Text(
+                    context.tr('Importes personalizados', 'Custom amounts'),
+                  ),
                   value: _custom,
                   onChanged: _busy
                       ? null
@@ -1064,7 +1191,7 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
-          child: const Text('Cancelar'),
+          child: Text(context.tr('Cancelar', 'Cancel')),
         ),
         FilledButton(
           onPressed: _busy ? null : _save,
@@ -1074,7 +1201,9 @@ class _ExpenseDialogState extends State<_ExpenseDialog> {
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : Text(
-                  widget.expense == null ? 'Guardar gasto' : 'Actualizar gasto',
+                  widget.expense == null
+                      ? context.tr('Guardar gasto', 'Save expense')
+                      : context.tr('Actualizar gasto', 'Update expense'),
                 ),
         ),
       ],
