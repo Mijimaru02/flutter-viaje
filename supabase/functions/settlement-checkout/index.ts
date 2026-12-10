@@ -17,10 +17,11 @@ interface Reservation {
 
 interface StripeAccount {
   configuration?: {
-    recipient?: {
+    merchant?: {
       capabilities?: {
+        card_payments?: { status?: string };
         stripe_balance?: {
-          stripe_transfers?: { status?: string };
+          payouts?: { status?: string };
         };
       };
     };
@@ -128,12 +129,14 @@ export default {
       }
 
       const account = await stripeV2<StripeAccount>(
-        `/v2/core/accounts/${encodeURIComponent(recipientAccount.stripe_account_id)}?include%5B%5D=configuration.recipient`,
+        `/v2/core/accounts/${encodeURIComponent(recipientAccount.stripe_account_id)}?include[0]=configuration.merchant`,
         'GET',
       );
       if (
-        account.configuration?.recipient?.capabilities?.stripe_balance
-          ?.stripe_transfers?.status !== 'active'
+        account.configuration?.merchant?.capabilities?.card_payments
+          ?.status !== 'active' ||
+        account.configuration?.merchant?.capabilities?.stripe_balance
+          ?.payouts?.status !== 'active'
       ) {
         return jsonResponse(
           { error: 'El destinatario debe completar la verificación de Stripe.' },

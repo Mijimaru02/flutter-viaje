@@ -25,7 +25,7 @@ La app usa `setState` y `Navigator` de Flutter; no incorpora un framework extern
    
    Si Auth exige confirmar el correo, marca las cuentas como confirmadas al crearlas. La migración genera sus perfiles automáticamente. Después ejecuta `supabase/seed.sql` en el SQL Editor. El seed crea un viaje compartido (incluye el ejemplo de balance), otro viaje privado y una actividad. Estas cuentas son solo para pruebas; no guardes sus contraseñas en el repositorio.
 4. Configura `SUPABASE_URL` y `SUPABASE_PUBLISHABLE_KEY` en el archivo `.env` de la raíz del proyecto usando la URL y la clave publicable del Dashboard. Son valores de cliente que se incluyen en la app; no pongas `service_role`, claves secretas ni contraseñas ahí.
-5. Para enviar invitaciones por correo, configura en los secretos de Edge Functions `RESEND_API_KEY`, `EMAIL_FROM` (remitente verificado en Resend) y `WEB_APP_URL` (URL HTTPS de la app web). Despliega la función:
+5. Para enviar invitaciones por correo, configura `WEB_APP_URL` (URL HTTPS de la app web) en los secretos de Edge Functions. La función usa la API de invitaciones de Supabase Auth, por lo que el correo se envía mediante el SMTP configurado en **Authentication > SMTP Settings** (por ejemplo, Google) y no necesita `RESEND_API_KEY` ni `EMAIL_FROM`. Despliega la función:
 
    ```powershell
    npx.cmd supabase functions deploy send-trip-invitation
@@ -54,7 +54,7 @@ El esquema asocia pagador, creador y participantes a miembros del mismo viaje me
 
 ## Liquidación de gastos con Stripe (solo pruebas)
 
-La liquidación cobra al deudor mediante Stripe Checkout y transfiere el importe al acreedor con Stripe Connect. El acreedor debe completar el onboarding de Connect; el deudor solo necesita pagar. La plataforma asume las comisiones de Stripe y las responsabilidades de reembolsos y disputas; Stripe asume los saldos negativos de las cuentas conectadas. Las cuentas conectadas usan el Dashboard Express de Stripe.
+La liquidación cobra al deudor mediante Stripe Checkout y transfiere el importe al acreedor con Stripe Connect. El acreedor debe completar el onboarding de Connect; el deudor solo necesita pagar. Stripe cobra las comisiones y asume los saldos negativos de las cuentas conectadas; la plataforma mantiene las responsabilidades de reembolsos y disputas. Las cuentas conectadas usan la configuración `merchant` y el Dashboard Express de Stripe.
 
 Antes de probarlo:
 

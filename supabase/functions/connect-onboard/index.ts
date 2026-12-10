@@ -4,10 +4,11 @@ import { jsonResponse, stripeV2, webAppUrl } from '../_shared/stripe.ts';
 
 interface StripeAccount {
   configuration?: {
-    recipient?: {
+    merchant?: {
       capabilities?: {
+        card_payments?: { status?: string };
         stripe_balance?: {
-          stripe_transfers?: { status?: string };
+          payouts?: { status?: string };
         };
       };
     };
@@ -45,14 +46,16 @@ export default {
       let readiness = { hasAccount: false, ready: false };
       if (savedAccount) {
         const account = await stripeV2<StripeAccount>(
-          `/v2/core/accounts/${encodeURIComponent(savedAccount.stripe_account_id)}?include%5B%5D=configuration.recipient`,
+          `/v2/core/accounts/${encodeURIComponent(savedAccount.stripe_account_id)}?include[0]=configuration.merchant`,
           'GET',
         );
         readiness = {
           hasAccount: true,
           ready:
-            account.configuration?.recipient?.capabilities?.stripe_balance
-              ?.stripe_transfers?.status === 'active',
+            account.configuration?.merchant?.capabilities?.card_payments
+              ?.status === 'active' &&
+            account.configuration?.merchant?.capabilities?.stripe_balance
+              ?.payouts?.status === 'active',
         };
       }
       if (action === 'status') {
@@ -84,10 +87,10 @@ export default {
             display_name: profile.display_name,
             identity: { country: 'es', entity_type: 'individual' },
             configuration: {
-              recipient: {
+              merchant: {
                 capabilities: {
-                  stripe_balance: {
-                    stripe_transfers: { requested: true },
+                  card_payments: {
+                    requested: true,
                   },
                 },
               },
@@ -96,12 +99,12 @@ export default {
               currency: 'eur',
               locales: ['es-ES'],
               responsibilities: {
-                fees_collector: 'application',
-                losses_collector: 'application',
+                fees_collector: 'stripe',
+                losses_collector: 'stripe',
               },
             },
             dashboard: 'express',
-            include: ['configuration.recipient', 'identity', 'requirements'],
+            include: ['configuration.merchant', 'identity', 'requirements'],
           },
           `connect-account-${auth.user.id}`,
         );
@@ -123,7 +126,6 @@ export default {
           use_case: {
             type: 'account_onboarding',
             account_onboarding: {
-              configurations: ['recipient'],
               refresh_url: webAppUrl({ stripe_connect: 'refresh' }),
               return_url: webAppUrl({ stripe_connect: 'return' }),
             },

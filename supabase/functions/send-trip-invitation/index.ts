@@ -2,16 +2,6 @@ import { withSupabase } from '@supabase/server';
 
 import { jsonResponse, webAppUrl } from '../_shared/stripe.ts';
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;',
-  })[character]!);
-}
-
 export default {
   fetch: withSupabase({ auth: 'user' }, async (request, ctx) => {
     if (request.method === 'OPTIONS') {
@@ -43,7 +33,7 @@ export default {
       const { data: invitation, error: invitationError } = await ctx.supabase
         .from('trip_invitations')
         .select(
-          'email,role,created_by,expires_at,used_at,revoked_at,trips(title,destination)',
+          'email,created_by,expires_at,used_at,revoked_at',
         )
         .eq('token_hash', tokenHash)
         .maybeSingle();
@@ -62,39 +52,35 @@ export default {
         );
       }
 
-      const emailApiKey = Deno.env.get('RESEND_API_KEY');
-      const emailFrom = Deno.env.get('EMAIL_FROM');
-      if (!emailApiKey || !emailFrom) {
-        throw new Error('Configura RESEND_API_KEY y EMAIL_FROM en Supabase.');
+      const supabaseUrl = Deno.env.get('SUPABASE_URL');
+      const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+      if (!supabaseUrl || !serviceRoleKey) {
+        throw new Error(
+          'Faltan SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY en Supabase.',
+        );
       }
-      const trip = invitation.trips as {
-        title: string;
-        destination: string;
-      };
       const inviteUrl = webAppUrl({ invite: token });
-      const title = escapeHtml(trip.title);
-      const destination = escapeHtml(trip.destination);
-      const role = invitation.role === 'editor' ? 'editor' : 'lector';
-      const response = await fetch('https://api.resend.com/emails', {
+      const authUrl = new URL('/auth/v1/invite', supabaseUrl);
+      authUrl.searchParams.set('redirect_to', inviteUrl);
+      const response = await fetch(authUrl, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${emailApiKey}`,
+          Authorization: `Bearer ${serviceRoleKey}`,
+          apikey: serviceRoleKey,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          from: emailFrom,
-          to: [invitation.email],
-          subject: `Te han invitado al viaje ${trip.title}`,
-          html: `<p>Te han invitado a unirte al viaje <strong>${title}</strong> (${destination}) como ${role}.</p><p><a href="${escapeHtml(inviteUrl)}">Unirme al viaje</a></p><p>Inicia sesión con ${escapeHtml(invitation.email)} para aceptar la invitación.</p>`,
-          text: `Te han invitado a unirte al viaje ${trip.title} (${trip.destination}) como ${role}.\n\nAbre este enlace e inicia sesión con ${invitation.email} para aceptar la invitación:\n${inviteUrl}`,
+          email: invitation.email,
         }),
       });
       if (!response.ok) {
-        console.error('Resend email request failed:', response.status);
-        return jsonResponse(
-          { error: 'No se pudo enviar el correo de invitación.' },
-          502,
+        const responseBody = await response.text();
+        console.error(
+          'Supabase Auth invite failed:',
+          response.status,
+          responseBody,
         );
+        throw new Error('Supabase Auth no pudo enviar la invitación.');
       }
       return jsonResponse({ sent: true });
     } catch (error) {

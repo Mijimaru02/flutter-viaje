@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../app_language.dart';
 import '../../app_feedback.dart';
@@ -35,13 +34,6 @@ class _ExpensesPageState extends State<ExpensesPage> {
   List<Map<String, dynamic>> _settlements = [];
   bool _loading = true;
   Object? _error;
-  bool _connectLoading = true;
-  bool _connectReady = false;
-  bool _connectBusy = false;
-  Object? _connectError;
-  String? _paymentBusyFor;
-  String? _connectUrl;
-  String? _checkoutUrl;
   String? _categoryFilter;
   String? _payerFilter;
   SupabaseClient get _client => Supabase.instance.client;
@@ -59,7 +51,6 @@ class _ExpensesPageState extends State<ExpensesPage> {
   void initState() {
     super.initState();
     _load();
-    _refreshConnectStatus();
   }
 
   Future<void> _load() async {
@@ -141,95 +132,6 @@ class _ExpensesPageState extends State<ExpensesPage> {
         ),
       )
       .toList();
-
-  Future<void> _refreshConnectStatus() async {
-    if (mounted) {
-      setState(() {
-        _connectLoading = true;
-        _connectError = null;
-      });
-    }
-    try {
-      final response = await _client.functions.invoke(
-        'connect-onboard',
-        body: {'action': 'status'},
-      );
-      final status = Map<String, dynamic>.from(response.data as Map);
-      if (mounted) {
-        setState(() {
-          _connectReady = status['ready'] == true;
-          if (_connectReady) _connectUrl = null;
-          _connectLoading = false;
-        });
-      }
-    } catch (error) {
-      if (mounted) {
-        setState(() {
-          _connectError = error;
-          _connectLoading = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _startConnectOnboarding() async {
-    setState(() {
-      _connectBusy = true;
-      _connectError = null;
-    });
-    try {
-      final response = await _client.functions.invoke(
-        'connect-onboard',
-        body: {'action': 'onboard'},
-      );
-      final result = Map<String, dynamic>.from(response.data as Map);
-      if (!mounted) return;
-      setState(() => _connectUrl = result['url'] as String);
-    } catch (error) {
-      if (mounted) setState(() => _connectError = error);
-    } finally {
-      if (mounted) setState(() => _connectBusy = false);
-    }
-  }
-
-  Future<void> _openExternalPayment(String url, String failureMessage) async {
-    try {
-      if (!await launchUrl(
-        Uri.parse(url),
-        mode: LaunchMode.externalApplication,
-      )) {
-        throw StateError(failureMessage);
-      }
-    } catch (error) {
-      if (mounted) {
-        showErrorBanner(context, '$failureMessage $error');
-      }
-    }
-  }
-
-  Future<void> _startSettlement(String recipientId) async {
-    setState(() => _paymentBusyFor = recipientId);
-    try {
-      final response = await _client.functions.invoke(
-        'settlement-checkout',
-        body: {'trip_id': widget.trip['id'], 'recipient_id': recipientId},
-      );
-      final result = Map<String, dynamic>.from(response.data as Map);
-      if (!mounted) return;
-      setState(() => _checkoutUrl = result['url'] as String);
-      await _load();
-    } catch (error) {
-      if (mounted) {
-        showErrorBanner(
-          context,
-          '${context.tr('No se pudo iniciar el pago:', 'Could not start payment:')} $error',
-        );
-        await _load();
-      }
-    } finally {
-      if (mounted) setState(() => _paymentBusyFor = null);
-    }
-  }
 
   Future<void> _addExpense() async {
     final saved = await showDialog<bool>(
@@ -374,13 +276,6 @@ class _ExpensesPageState extends State<ExpensesPage> {
         (settlement) => settlement.status == 'transferred',
       ),
     );
-    final reservedBalances = ExpenseCalculator.calculateBalances(
-      memberIds: _memberNames.keys,
-      expenses: _records,
-      settlements: _settlementRecords,
-    );
-    final paymentPlan = ExpenseCalculator.planSettlements(reservedBalances);
-    final currentUserId = _client.auth.currentUser?.id;
     final totalCents = _expenses.fold<int>(
       0,
       (total, expense) => total + (expense['amount_cents'] as int),
@@ -424,12 +319,6 @@ class _ExpensesPageState extends State<ExpensesPage> {
                 ),
               ),
             ),
-            _settlementCard(
-              balances: balances,
-              paymentPlan: paymentPlan,
-              currentUserId: currentUserId,
-            ),
-            const SizedBox(height: 8),
             Text(
               context.tr('Filtrar gastos', 'Filter expenses'),
               style: Theme.of(context).textTheme.titleMedium,
@@ -535,217 +424,6 @@ class _ExpensesPageState extends State<ExpensesPage> {
       ),
     );
   }
-
-  Widget _settlementCard({
-    required Map<String, MemberBalance> balances,
-    required List<SettlementPayment> paymentPlan,
-    required String? currentUserId,
-  }) {
-    final myPayments = paymentPlan
-        .where((payment) => payment.payerId == currentUserId)
-        .toList();
-    final activeForMe = _settlements.any(
-      (settlement) =>
-          settlement['payer_id'] == currentUserId &&
-          (settlement['status'] == 'pending' ||
-              settlement['status'] == 'payment_received'),
-    );
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.tr('Liquidaciones por Stripe', 'Stripe settlements'),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              context.tr(
-                'Stripe cobra al viajero que debe y transfiere el importe al '
-                    'viajero que adelantó el dinero.',
-                'Stripe charges the traveler who owes and transfers the amount '
-                    'to the traveler who paid upfront.',
-              ),
-            ),
-            const SizedBox(height: 8),
-            if (_connectLoading)
-              const LinearProgressIndicator()
-            else if (_connectReady)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.verified_outlined),
-                title: Text(
-                  context.tr(
-                    'Tu cuenta está preparada para recibir pagos.',
-                    'Your account is ready to receive payments.',
-                  ),
-                ),
-              )
-            else
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  context.tr(
-                    'Configura Stripe Connect para recibir dinero',
-                    'Set up Stripe Connect to receive money',
-                  ),
-                ),
-                subtitle: Text(
-                  _connectError == null
-                      ? context.tr(
-                          'Stripe solicitará los datos necesarios y verificará tu identidad.',
-                          'Stripe will request the required details and verify your identity.',
-                        )
-                      : '${context.tr('No se pudo consultar el estado:', 'Could not check status:')} $_connectError',
-                ),
-                trailing: FilledButton.tonal(
-                  onPressed: _connectBusy ? null : _startConnectOnboarding,
-                  child: _connectBusy
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(context.tr('Configurar', 'Set up')),
-                ),
-              ),
-            if (_connectUrl != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: FilledButton.tonal(
-                  onPressed: () => _openExternalPayment(
-                    _connectUrl!,
-                    context.tr(
-                      'No se pudo abrir el formulario de Stripe.',
-                      'Could not open the Stripe form.',
-                    ),
-                  ),
-                  child: Text(
-                    context.tr(
-                      'Abrir formulario de Stripe',
-                      'Open Stripe form',
-                    ),
-                  ),
-                ),
-              ),
-            if (!_connectLoading)
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: _refreshConnectStatus,
-                  child: Text(
-                    context.tr('Actualizar estado', 'Refresh status'),
-                  ),
-                ),
-              ),
-            const Divider(),
-            if (widget.trip['archived_at'] != null)
-              Text(
-                context.tr(
-                  'El viaje está archivado y no admite liquidaciones.',
-                  'This trip is archived and does not allow settlements.',
-                ),
-              )
-            else if (myPayments.isEmpty)
-              Text(
-                activeForMe
-                    ? context.tr(
-                        'Tienes un pago pendiente de confirmación.',
-                        'You have a payment awaiting confirmation.',
-                      )
-                    : (balances[currentUserId]?.balanceCents ?? 0) < 0
-                    ? context.tr(
-                        'No tienes otros pagos disponibles; revisa las liquidaciones en curso.',
-                        'No other payments are available; check ongoing settlements.',
-                      )
-                    : context.tr(
-                        'No tienes pagos pendientes.',
-                        'You have no pending payments.',
-                      ),
-              )
-            else ...[
-              Text(
-                context.tr('Pagos pendientes por realizar', 'Payments to make'),
-              ),
-              for (final payment in myPayments)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    '${context.tr('Pagar a', 'Pay')} ${_memberNames[payment.recipientId] ?? context.tr('Viajero', 'Traveler')}',
-                  ),
-                  subtitle: Text(_currency.format(payment.amountCents / 100)),
-                  trailing: FilledButton(
-                    onPressed: _paymentBusyFor == null
-                        ? () => _startSettlement(payment.recipientId)
-                        : null,
-                    child: _paymentBusyFor == payment.recipientId
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : Text(context.tr('Pagar', 'Pay')),
-                  ),
-                ),
-            ],
-            if (_checkoutUrl != null) ...[
-              const SizedBox(height: 8),
-              FilledButton.icon(
-                onPressed: () => _openExternalPayment(
-                  _checkoutUrl!,
-                  context.tr(
-                    'No se pudo abrir Stripe Checkout.',
-                    'Could not open Stripe Checkout.',
-                  ),
-                ),
-                icon: const Icon(Icons.open_in_new),
-                label: Text(
-                  context.tr(
-                    'Continuar a Stripe Checkout',
-                    'Continue to Stripe Checkout',
-                  ),
-                ),
-              ),
-            ],
-            if (_settlements.isNotEmpty) ...[
-              const Divider(),
-              Text(
-                context.tr('Historial de liquidaciones', 'Settlement history'),
-              ),
-              for (final settlement in _settlements)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  dense: true,
-                  title: Text(
-                    '${_memberNames[settlement['payer_id']]} → '
-                    '${_memberNames[settlement['recipient_id']]}',
-                  ),
-                  subtitle: Text(
-                    _settlementStatusLabel(settlement['status'] as String),
-                  ),
-                  trailing: Text(
-                    _currency.format((settlement['amount_cents'] as int) / 100),
-                  ),
-                ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  String _settlementStatusLabel(String status) => switch (status) {
-    'pending' => context.tr('Pendiente de pago', 'Awaiting payment'),
-    'payment_received' => context.tr(
-      'Pago recibido; transferencia en curso',
-      'Payment received; transfer in progress',
-    ),
-    'transferred' => context.tr('Liquidado', 'Settled'),
-    'failed' => context.tr('Pago fallido', 'Payment failed'),
-    'expired' => context.tr('Checkout caducado', 'Checkout expired'),
-    _ => context.tr('Estado desconocido', 'Unknown status'),
-  };
 
   Widget _balanceTile(String userId, MemberBalance balance) {
     final amount = _currency.format(balance.balanceCents.abs() / 100);
