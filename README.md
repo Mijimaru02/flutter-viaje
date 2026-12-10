@@ -33,11 +33,28 @@ La app usa `setState` y `Navigator` de Flutter; no incorpora un framework extern
 
    El enlace del correo abre la app web con la invitación pendiente; el usuario debe iniciar sesión con el correo invitado. Si el envío falla, la invitación sigue creada y la app muestra el código para compartir manualmente.
 
+6. Para habilitar la administración, crea una cuenta normal en **Authentication > Users** y asígnale el rol en el SQL Editor (sustituye el correo):
+
+   ```sql
+   update auth.users
+   set raw_app_meta_data =
+     coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"superuser"}'::jsonb
+   where email = 'admin@tu-dominio';
+   ```
+
+   Cierra y vuelve a iniciar sesión con esa cuenta para renovar el token. La aplicación mostrará **Administración**, desde donde se pueden editar viajes y perfiles, cambiar correos/contraseñas, desactivar cuentas y solicitar su eliminación. La migración `20261210151730_superuser_admin.sql` habilita los permisos RLS. Los cambios posteriores al rol se aplican al renovar el token; una sesión existente puede conservar los permisos hasta que expire. Despliega la función que aplica cambios de Auth usando la clave privilegiada solo en el servidor:
+
+   ```powershell
+   npx.cmd supabase functions deploy admin-users
+   ```
+
+   No añadas `service_role` ni contraseñas de administrador a `.env` o al código Flutter. Las cuentas propietarias de viajes no se pueden eliminar hasta transferir la propiedad; otras cuentas también pueden quedar protegidas por referencias a datos de viajes. Desactívalas para conservar la integridad de esos datos.
+
 El esquema asocia pagador, creador y participantes a miembros del mismo viaje mediante claves foráneas compuestas. La aceptación de invitaciones y el guardado de gasto/repartos se ejecutan en funciones PostgreSQL; el token de invitación se almacena como hash. Las políticas RLS aplican roles y autoría también si se llama a la API sin pasar por Flutter. El bucket no es público y sus políticas limitan lectura, subida y borrado por viaje/rol.
 
 ## Liquidación de gastos con Stripe (solo pruebas)
 
-La liquidación cobra al deudor mediante Stripe Checkout y transfiere el importe al acreedor con Stripe Connect. El acreedor debe completar el onboarding de Connect; el deudor solo necesita pagar. La plataforma asume las comisiones de Stripe y las responsabilidades de reembolsos, disputas y saldos negativos.
+La liquidación cobra al deudor mediante Stripe Checkout y transfiere el importe al acreedor con Stripe Connect. El acreedor debe completar el onboarding de Connect; el deudor solo necesita pagar. La plataforma asume las comisiones de Stripe y las responsabilidades de reembolsos y disputas; Stripe asume los saldos negativos de las cuentas conectadas. Las cuentas conectadas usan el Dashboard Express de Stripe.
 
 Antes de probarlo:
 

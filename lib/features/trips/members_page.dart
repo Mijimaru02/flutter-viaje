@@ -5,6 +5,87 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../app_language.dart';
 import '../../app_feedback.dart';
 
+class _InviteMemberDialog extends StatefulWidget {
+  const _InviteMemberDialog();
+
+  @override
+  State<_InviteMemberDialog> createState() => _InviteMemberDialogState();
+}
+
+class _InviteMemberDialogState extends State<_InviteMemberDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  String _role = 'editor';
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(context.tr('Invitar miembro', 'Invite member')),
+      content: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              controller: _emailController,
+              keyboardType: TextInputType.emailAddress,
+              decoration: InputDecoration(
+                labelText: context.tr('Correo', 'Email'),
+              ),
+              validator: (value) =>
+                  value == null ||
+                      !RegExp(r'^[^@]+@[^@]+\.[^@]+$').hasMatch(value.trim())
+                  ? context.tr(
+                      'Introduce un correo válido',
+                      'Enter a valid email address',
+                    )
+                  : null,
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _role,
+              decoration: InputDecoration(
+                labelText: context.tr('Permiso', 'Permission'),
+              ),
+              items: [
+                DropdownMenuItem(value: 'editor', child: Text('Editor')),
+                DropdownMenuItem(
+                  value: 'lector',
+                  child: Text(context.tr('Lector', 'Viewer')),
+                ),
+              ],
+              onChanged: (value) => setState(() => _role = value ?? _role),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(context.tr('Cancelar', 'Cancel')),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (_formKey.currentState!.validate()) {
+              Navigator.pop(context, {
+                'email': _emailController.text.trim(),
+                'role': _role,
+              });
+            }
+          },
+          child: Text(context.tr('Crear invitación', 'Create invitation')),
+        ),
+      ],
+    );
+  }
+}
+
 class MembersPage extends StatefulWidget {
   const MembersPage({super.key, required this.trip});
 
@@ -75,75 +156,10 @@ class _MembersPageState extends State<MembersPage> {
   }
 
   Future<void> _invite() async {
-    final formKey = GlobalKey<FormState>();
-    final emailController = TextEditingController();
-    var role = 'editor';
     final invite = await showDialog<Map<String, String>>(
       context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, setDialogState) => AlertDialog(
-          title: Text(context.tr('Invitar miembro', 'Invite member')),
-          content: Form(
-            key: formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextFormField(
-                  controller: emailController,
-                  keyboardType: TextInputType.emailAddress,
-                  decoration: InputDecoration(
-                    labelText: context.tr('Correo', 'Email'),
-                  ),
-                  validator: (value) =>
-                      value == null ||
-                          !RegExp(r'^[^@]+@[^@]+\.[^@]+$')
-                              .hasMatch(value.trim())
-                      ? context.tr(
-                          'Introduce un correo válido',
-                          'Enter a valid email address',
-                        )
-                      : null,
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: role,
-                  decoration: InputDecoration(
-                    labelText: context.tr('Permiso', 'Permission'),
-                  ),
-                  items: [
-                    DropdownMenuItem(value: 'editor', child: Text('Editor')),
-                    DropdownMenuItem(
-                      value: 'lector',
-                      child: Text(context.tr('Lector', 'Viewer')),
-                    ),
-                  ],
-                  onChanged: (value) =>
-                      setDialogState(() => role = value ?? role),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(context.tr('Cancelar', 'Cancel')),
-            ),
-            FilledButton(
-              onPressed: () {
-                if (formKey.currentState!.validate()) {
-                  Navigator.pop(context, {
-                    'email': emailController.text.trim(),
-                    'role': role,
-                  });
-                }
-              },
-              child: Text(context.tr('Crear invitación', 'Create invitation')),
-            ),
-          ],
-        ),
-      ),
+      builder: (context) => const _InviteMemberDialog(),
     );
-    emailController.dispose();
     if (invite == null) return;
     if (mounted) setState(() => _inviting = true);
     try {

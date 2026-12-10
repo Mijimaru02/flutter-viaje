@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../app_language.dart';
 import '../../app_feedback.dart';
 import 'trip_detail_page.dart';
+import 'admin_page.dart';
 
 class TripsPage extends StatefulWidget {
   const TripsPage({super.key, this.initialInvitationToken});
@@ -22,6 +23,8 @@ class _TripsPageState extends State<TripsPage> {
   List<Map<String, dynamic>> _trips = [];
 
   SupabaseClient get _client => Supabase.instance.client;
+  bool get _isSuperuser =>
+      _client.auth.currentUser?.appMetadata['role'] == 'superuser';
 
   String _roleLabel(String role) {
     switch (role) {
@@ -255,6 +258,14 @@ class _TripsPageState extends State<TripsPage> {
         title: Text(context.tr('Mis viajes', 'My trips')),
         actions: [
           const LanguageToggle(),
+          if (_isSuperuser)
+            IconButton(
+              tooltip: context.tr('Administración', 'Administration'),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const AdminPage()),
+              ),
+              icon: const Icon(Icons.admin_panel_settings_outlined),
+            ),
           IconButton(
             tooltip: context.tr('Editar perfil', 'Edit profile'),
             onPressed: _editProfile,
