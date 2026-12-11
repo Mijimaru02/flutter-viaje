@@ -1,9 +1,9 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app_language.dart';
 import '../../app_feedback.dart';
+import 'password_reset_request_page.dart';
 
 class AuthPage extends StatefulWidget {
   const AuthPage({super.key});
@@ -79,47 +79,6 @@ class _AuthPageState extends State<AuthPage> {
           '${context.tr('No se pudo completar el acceso:', 'Could not complete sign in:')} $error',
         );
       }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _recoverPassword() async {
-    final email = _email.text.trim();
-    if (email.isEmpty || !email.contains('@')) {
-      _showError(
-        context.tr(
-          'Introduce un correo válido para recuperar el acceso.',
-          'Enter a valid email address to recover your account.',
-        ),
-      );
-      return;
-    }
-    setState(() => _busy = true);
-    try {
-      await Supabase.instance.client.auth.resetPasswordForEmail(
-        email,
-        redirectTo: kIsWeb
-            ? '${Uri.base.origin}/?type=recovery'
-            : 'com.example.viajeencomun://reset-callback',
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            context.tr(
-              'Se ha enviado el correo de recuperación.',
-              'Password recovery email sent.',
-            ),
-          ),
-        ),
-      );
-    } on AuthException catch (error) {
-      _showError(error.message);
-    } catch (error) {
-      _showError(
-        '${context.tr('No se pudo solicitar la recuperación:', 'Could not request password recovery:')} $error',
-      );
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -236,7 +195,14 @@ class _AuthPageState extends State<AuthPage> {
                     ),
                     if (!_register)
                       TextButton(
-                        onPressed: _busy ? null : _recoverPassword,
+                        onPressed: _busy
+                            ? null
+                            : () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      const PasswordResetRequestPage(),
+                                ),
+                              ),
                         child: Text(
                           context.tr(
                             'He olvidado mi contraseña',
