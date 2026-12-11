@@ -231,6 +231,47 @@ class _MembersPageState extends State<MembersPage> {
     }
   }
 
+  Future<void> _removeMember(String userId, String displayName) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.tr('Eliminar miembro', 'Remove member')),
+        content: Text(
+          context.tr(
+            '¿Quieres eliminar a $displayName de este viaje?',
+            'Do you want to remove $displayName from this trip?',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.tr('Cancelar', 'Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(context.tr('Eliminar', 'Remove')),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await _client
+          .from('trip_members')
+          .delete()
+          .eq('trip_id', widget.trip['id'])
+          .eq('user_id', userId);
+      await _load();
+    } catch (error) {
+      if (mounted) {
+        showErrorBanner(
+          context,
+          '${context.tr('No se pudo eliminar al miembro:', 'Could not remove member:')} $error',
+        );
+      }
+    }
+  }
+
   Future<void> _revoke(String invitationId) async {
     try {
       await _client.rpc(
@@ -315,23 +356,40 @@ class _MembersPageState extends State<MembersPage> {
                   '${context.tr('Rol:', 'Role:')} ${_roleLabel(role)}',
                 ),
                 trailing: _isOwner && !_archived && role != 'propietario'
-                    ? DropdownButton<String>(
-                        value: role,
-                        items: [
-                          DropdownMenuItem(
-                            value: 'editor',
-                            child: Text('Editor'),
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          DropdownButton<String>(
+                            value: role,
+                            items: [
+                              DropdownMenuItem(
+                                value: 'editor',
+                                child: Text('Editor'),
+                              ),
+                              DropdownMenuItem(
+                                value: 'lector',
+                                child: Text(context.tr('Lector', 'Viewer')),
+                              ),
+                            ],
+                            onChanged: (value) {
+                              if (value != null && value != role) {
+                                _changeRole(member['user_id'] as String, value);
+                              }
+                            },
                           ),
-                          DropdownMenuItem(
-                            value: 'lector',
-                            child: Text(context.tr('Lector', 'Viewer')),
+                          IconButton(
+                            tooltip: context.tr(
+                              'Eliminar miembro',
+                              'Remove member',
+                            ),
+                            icon: const Icon(Icons.person_remove_outlined),
+                            onPressed: () => _removeMember(
+                              member['user_id'] as String,
+                              profile?['display_name'] as String? ??
+                                  context.tr('Viajero', 'Traveler'),
+                            ),
                           ),
                         ],
-                        onChanged: (value) {
-                          if (value != null && value != role) {
-                            _changeRole(member['user_id'] as String, value);
-                          }
-                        },
                       )
                     : null,
               );
