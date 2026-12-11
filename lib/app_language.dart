@@ -35,21 +35,24 @@ class LanguageToggle extends StatelessWidget {
   Widget build(BuildContext context) {
     final scope = AppLocaleScope.of(context);
     final isEnglish = scope.locale.languageCode == 'en';
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Text('🇪🇸'),
-        Semantics(
-          label: context.tr('Cambiar idioma', 'Change language'),
-          child: Switch(
-            value: isEnglish,
-            onChanged: (value) => scope.onLocaleChanged(
-              value ? const Locale('en', 'GB') : const Locale('es', 'ES'),
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text('🇪🇸'),
+          Semantics(
+            label: context.tr('Cambiar idioma', 'Change language'),
+            child: Switch(
+              value: isEnglish,
+              onChanged: (value) => scope.onLocaleChanged(
+                value ? const Locale('en', 'GB') : const Locale('es', 'ES'),
+              ),
             ),
           ),
-        ),
-        const Text('🇬🇧'),
-      ],
+          const Text('🇬🇧'),
+        ],
+      ),
     );
   }
 }
